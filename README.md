@@ -41,6 +41,8 @@ npm start
 
 ## A two-minute code review
 
+For an interactive preview, open [`docs/index.html`](docs/index.html) in a browser from your local checkout. No server is required. To try the same flow in a real repository, launch the desktop app and follow these steps.
+
 1. Open `Dashboard.tsx` in the built-in `aurora-web` repository. Click **查看源码** to open the full file.
 2. Ctrl-click `useStats` (⌘-click on Mac), then `getStats`. Use Alt+← (⌥+← on Mac) twice to find your way back.
 3. Return to **工作区**. Two files are already staged. Review them, type a message and choose **提交**. Open **提交历史** to see the new local commit.

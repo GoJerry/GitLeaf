@@ -79,6 +79,8 @@ A remote is a named connection to another repository, often called `origin`. An 
 3. **Develop on a separate branch.** Click the branch name at the top and choose **新建分支** (New branch). Enter a name such as `feature/date-filter`. By default GitLeaf starts at `HEAD`, the current commit, and switches to the new branch. To work on a teammate’s branch, open **分支** (Branches), find the remote branch and choose **检出** (Check out).
 4. **Share the work.** Commit, then click **推送** (Push) and verify both ends of the arrow. If the branch has no upstream, the first push links it to a branch of the same name on the remote. If the push step of **提交并推送** (Commit and push) fails, your local commit remains. Resolve the problem and retry just the push. For review, open a pull or merge request on your team’s hosting service.
 
+**Check the address before pushing.** A remote may use different fetch and push addresses. The confirmation shows the push destination. GitLeaf blocks a push to multiple addresses so you can review the configuration with your team.
+
 ### Put unfinished work aside
 
 Choose **储藏 → 储藏当前修改** (Stashes → Stash current changes) and enter a description. New untracked files are included by default. Ignored files stay in place. When you return to your original branch, choose **恢复并保留储藏** (Apply and keep stash). Review the restored files and check the staging area again. **恢复并移除储藏** (Pop) removes the entry after a successful restore.
