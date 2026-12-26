@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.2.0 · First public release
+## 1.2.1 · First desktop release
+
+- Fixed collapsed dialog forms on WebKit. Added browser checks for settings, lessons, push targets and cross-file navigation.
+- Added a bilingual offline preview in `docs/index.html`, a Mac build guide and compatibility with older macOS SDKs.
+
+## 1.2.0 · Initial source tag
 
 - Explore a real local practice repository with seven file changes and a local remote. Ten interactive lessons connect UI actions with Git commands.
 - Review split or unified diffs, expand the full file, stage or unstage individual hunks, and inspect staged changes before committing.

@@ -12,6 +12,18 @@ npm run dev
 
 Open the loopback URL printed by the server. For an independent practice profile set `GITLEAF_HOME` to a new absolute directory and `GITLEAF_PORT` to `0` before starting. Tests create their own disposable Git repositories.
 
+### Optional browser checks
+
+Browser tooling is isolated from application dependencies and release packages. To test the dialogs and code navigation in WebKit run these commands from the project root.
+
+```sh
+npm ci --prefix tests/ui --ignore-scripts
+node tests/ui/node_modules/playwright-core/cli.js install webkit
+node tests/ui/check.cjs webkit
+```
+
+With Chrome already installed you can run `node tests/ui/check.cjs chrome` after the same `npm ci` step.
+
 ### Where things live
 
 | Directory | Responsibility |

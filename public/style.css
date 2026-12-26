@@ -572,7 +572,8 @@ dialog[open],
   min-height: 0;
 }
 #dlg-form {
-  flex: 1;
+  /* Auto-height dialogs need the form's content size as the flex basis on WebKit. */
+  flex: 1 1 auto;
 }
 dialog::backdrop {
   background: #12213d52;

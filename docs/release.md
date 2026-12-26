@@ -1,5 +1,7 @@
 ## 从练习项目开始 · Start with a practice repo
 
+v1.2.1 修复了部分 WebKit 浏览器只显示弹窗标题的问题。This release fixes collapsed dialog forms on WebKit.
+
 打开 GitLeaf 就能在真实的本地仓库里练习提交、推送和回退。差异页可按块暂存，查看源码时按 Ctrl（Mac 用 ⌘）单击函数名跳转到定义。默认练习远端也在本机。
 
 The interface is in Simplified Chinese. An [English walkthrough](https://github.com/GoJerry/GitLeaf/blob/main/docs/guide.en.md) pairs each action with its on-screen label. Compare changes, stage individual hunks and follow calls across files in a disposable practice repository.
