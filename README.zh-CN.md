@@ -2,6 +2,8 @@
 <h1 align="center">GitLeaf</h1>
 <p align="center"><strong>在真实仓库里学 Git，从一行差异追到函数定义。</strong></p>
 <p align="center">
+  <a href="https://gojerry.github.io/GitLeaf/?lang=zh">项目官网</a> ·
+  <a href="https://gojerry.github.io/GitLeaf/?lang=zh#demo">在线体验</a> ·
   <a href="https://github.com/GoJerry/GitLeaf/releases/latest">下载桌面版</a> ·
   <a href="docs/guide.zh-CN.md">跟做第一次提交</a> ·
   <a href="README.md">English</a> ·
@@ -41,7 +43,7 @@ npm start
 
 ## 两分钟试一次代码审查
 
-下载源码后，用浏览器打开 [`docs/index.html`](docs/index.html) 可以先体验跳转，无需启动服务。以下步骤在桌面版的真实练习仓库中操作。
+先在[在线体验](https://gojerry.github.io/GitLeaf/?lang=zh#demo)里试试对照差异、跳转函数、暂存、提交和撤销。浏览器只操作示例文件。也可以下载源码后打开 [`docs/index.html`](docs/index.html) 离线体验。以下步骤在桌面版的真实练习仓库中操作。
 
 1. 打开练习项目 `aurora-web` 中的 `Dashboard.tsx`，点「查看源码」。
 2. 按住 Ctrl（Mac 用 ⌘）依次单击 `useStats`、`getStats`，沿调用找到请求实现。按两次 Alt+←（Mac 用 ⌥+←）回到出发点。

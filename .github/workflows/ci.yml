@@ -42,7 +42,7 @@ jobs:
             test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
           fi
           git --version
-          for file in public/*.js server/*.mjs scripts/*.mjs docs/site.js tests/ui/check.cjs; do node --check "$file"; done
+          for file in public/*.js server/*.mjs scripts/*.mjs docs/*.js tests/ui/*.cjs; do node --check "$file"; done
           npm run check
       - run: npm test
       - name: Exercise dialogs, navigation and push previews in Chrome
@@ -51,6 +51,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           node check.cjs chrome
+          node site.cjs chrome
       - name: Exercise dialogs, navigation and push previews in WebKit
         if: matrix.os == 'macos-15'
         working-directory: tests/ui
@@ -58,6 +59,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node node_modules/playwright-core/cli.js install webkit
           node check.cjs webkit
+          node site.cjs webkit
       - name: Build and check both Windows packages
         if: runner.os == 'Windows'
         shell: powershell

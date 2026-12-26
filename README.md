@@ -2,6 +2,8 @@
 <h1 align="center">GitLeaf</h1>
 <p align="center"><strong>Learn Git in a real practice repo. Follow a diff all the way to a function definition.</strong></p>
 <p align="center">
+  <a href="https://gojerry.github.io/GitLeaf/?lang=en">Website</a> ·
+  <a href="https://gojerry.github.io/GitLeaf/?lang=en#demo">Try online</a> ·
   <a href="https://github.com/GoJerry/GitLeaf/releases/latest">Download</a> ·
   <a href="docs/guide.en.md">Make your first commit</a> ·
   <a href="README.zh-CN.md">简体中文</a> ·
@@ -41,7 +43,7 @@ npm start
 
 ## A two-minute code review
 
-For an interactive preview, open [`docs/index.html`](docs/index.html) in a browser from your local checkout. No server is required. To try the same flow in a real repository, launch the desktop app and follow these steps.
+[Try the interactive demo](https://gojerry.github.io/GitLeaf/?lang=en#demo) to review changes, follow a function, stage files, commit and undo. It runs entirely in your browser with sample data. For offline use, open [`docs/index.html`](docs/index.html) in a local checkout. To practice on a real repository, launch the desktop app and follow these steps.
 
 1. Open `Dashboard.tsx` in the built-in `aurora-web` repository. Click **查看源码** to open the full file.
 2. Ctrl-click `useStats` (⌘-click on Mac), then `getStats`. Use Alt+← (⌥+← on Mac) twice to find your way back.

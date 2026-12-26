@@ -1,205 +1,476 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#060910" />
     <meta
       name="description"
-      content="GitLeaf · 轻量中文 Git 客户端。双栏对照、函数跳转、真实练习仓库。A local Git GUI for Windows & macOS with a hands-on practice repository."
+      content="GitLeaf 是轻量开源的 Windows 和 macOS Git 客户端。在线体验双栏差异、函数跳转、暂存和提交。Try a Git workflow from diff to commit in your browser."
     />
-    <meta property="og:title" content="GitLeaf · 看懂改动，追到源头" />
-    <meta
-      property="og:description"
-      content="Windows 和 macOS 上的轻量中文 Git 客户端。体验跨文件跳转，在真实的练习仓库中学会提交和推送。"
-    />
-    <meta
-      property="og:image"
-      content="https://raw.githubusercontent.com/GoJerry/GitLeaf/main/docs/images/social.png"
-    />
-    <meta property="og:image:width" content="1280" />
-    <meta property="og:image:height" content="640" />
-    <meta property="og:type" content="website" />
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>GitLeaf · 轻量 Git 客户端</title>
+    <title>GitLeaf · 轻量开源 Git 客户端</title>
+    <link rel="canonical" href="https://gojerry.github.io/GitLeaf/" />
+    <link rel="alternate" hreflang="en" href="https://gojerry.github.io/GitLeaf/?lang=en" />
+    <link rel="alternate" hreflang="zh-CN" href="https://gojerry.github.io/GitLeaf/?lang=zh" />
+    <link rel="alternate" hreflang="x-default" href="https://gojerry.github.io/GitLeaf/" />
+    <meta property="og:site_name" content="GitLeaf" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://gojerry.github.io/GitLeaf/" />
+    <meta property="og:title" content="GitLeaf · 看清每次改动，放心提交" />
+    <meta
+      property="og:description"
+      content="轻量开源的 Git 客户端。无需安装，在线体验差异对照、函数跳转和提交。支持 Windows 和 macOS。"
+    />
+    <meta property="og:image" content="https://gojerry.github.io/GitLeaf/images/social.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="GitLeaf · Lightweight Git GUI for Windows and macOS" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GitLeaf · Lightweight Git GUI" />
+    <meta
+      name="twitter:description"
+      content="Review diffs, follow code and practice commits on Windows and macOS."
+    />
+    <meta name="twitter:image" content="https://gojerry.github.io/GitLeaf/images/social.png" />
     <link rel="icon" href="images/leaf.svg" />
+    <link rel="preload" href="images/gitleaf.webp" as="image" />
     <link rel="stylesheet" href="site.css" />
-    <script defer src="site.js"></script>
+    <link rel="stylesheet" href="playground.css" />
+    <script src="playground.js" defer></script>
+    <script src="site.js" defer></script>
   </head>
-  <body>
-    <header class="wrap">
-      <a href="#top" class="brand"><img src="images/leaf.svg" width="35" height="35" alt="" />GitLeaf</a>
-      <nav>
-        <a href="#screens" data-en="Tour">功能预览</a>
-        <a href="#downloads" data-en="Downloads">下载</a>
-        <a id="guide" href="https://github.com/GoJerry/GitLeaf/blob/main/docs/guide.zh-CN.md" data-en="Guide"
-          >新手指南</a
-        >
-      </nav>
-      <button id="lang" type="button" aria-label="Switch language">EN</button>
-      <a class="repo" href="https://github.com/GoJerry/GitLeaf">GitHub ↗</a>
+  <body id="top">
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="sprite">
+      <defs>
+        <g id="i-external"><path d="M6 18 18 6M7 6h11v11" /></g>
+        <g id="i-down"><path d="M5 9l7 7 7-7" /></g>
+        <g id="i-next"><path d="M9 5l7 7-7 7" /></g>
+        <g id="i-prev"><path d="m15 5-7 7 7 7" /></g>
+        <g id="i-reload"><path d="M3 11a9 9 0 1 1 2.4 7M3 4v7h7" /></g>
+        <g id="i-download"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></g>
+        <g id="i-globe">
+          <circle cx="12" cy="12" r="9.5" />
+          <ellipse cx="12" cy="12" rx="4" ry="9.5" />
+          <path d="M2.5 12h19" />
+        </g>
+        <g id="i-git">
+          <circle cx="6" cy="5" r="2.5" />
+          <circle cx="18" cy="5" r="2.5" />
+          <circle cx="6" cy="19" r="2.5" />
+          <path d="M6 7.5v9M6 16c0-6 12-2.5 12-8.5" />
+        </g>
+        <g id="i-check"><path d="m4 12 5 5L20 6" /></g>
+        <g id="i-menu"><path d="M3 6h18M3 12h18M3 18h18" /></g>
+        <g id="i-play">
+          <path
+            d="M6 4.5a1 1 0 0 1 1.5-.87l13 7.5a1 1 0 0 1 0 1.74l-13 7.5A1 1 0 0 1 6 19.5Z"
+            fill="currentColor"
+            stroke="none"
+          />
+        </g>
+        <g id="i-windows">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M1.8 1.8h9.6v9.6H1.8zm10.8 0h9.6v9.6h-9.6zm-10.8 10.8h9.6v9.6H1.8zm10.8 0h9.6v9.6h-9.6z"
+          />
+        </g>
+        <g id="i-apple">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M17.2 1c.1 1.4-.5 2.7-1.3 3.6-.9 1-2.2 1.7-3.6 1.6-.2-1.3.5-2.7 1.3-3.6C14.5 1.7 16 .96 17.2 1Zm3.9 16.1c-.5 1.3-.8 1.9-1.5 3-.9 1.4-2 3-3.5 3-1.4.1-1.9-.9-3.9-.9s-2.6.9-4 1c-1.5 0-2.7-1.7-3.6-3C2 16.3 1.5 11.8 3.1 9.2c1.1-1.8 2.8-2.9 4.6-2.9 1.7 0 2.9 1 4.3 1 1.4 0 2.3-1 4.3-1.1 1.6 0 3.4.9 4.5 2.3-4 2.3-3.5 7.2.3 8.6Z"
+          />
+        </g>
+        <g id="i-github">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M12 1a11.2 11.2 0 0 0-3.54 21.82c.56.1.76-.24.76-.54v-2.1c-3.12.67-3.78-1.32-3.78-1.32-.51-1.29-1.25-1.64-1.25-1.64-1.01-.7.08-.68.08-.68 1.12.08 1.71 1.16 1.71 1.16 1 1.71 2.62 1.21 3.26.92.1-.72.39-1.22.71-1.5-2.5-.28-5.12-1.24-5.12-5.53 0-1.22.44-2.23 1.16-3.01-.11-.28-.5-1.43.11-2.97 0 0 .94-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.22 2.69.11 2.97a4.34 4.34 0 0 1 1.16 3.01c0 4.3-2.63 5.24-5.13 5.52.4.34.76 1.03.76 2.08v3.09c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 1z"
+          />
+        </g>
+        <g id="i-expand"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6" /></g>
+        <g id="i-close"><path d="m5 5 14 14M19 5 5 19" /></g>
+      </defs>
+    </svg>
+    <header>
+      <div class="wrap topbar">
+        <a class="brand" href="#top"><img src="images/leaf.svg" alt="" width="34" height="34" />GitLeaf</a>
+        <nav id="nav" aria-label="Main">
+          <a href="#demo" data-en="Playground">在线体验</a>
+          <a href="#tour" data-en="Features">功能预览</a>
+          <a href="#download" data-en="Download">下载</a>
+          <a
+            href="https://github.com/GoJerry/GitLeaf/blob/main/docs/guide.zh-CN.md"
+            class="guide"
+            target="_blank"
+            rel="noopener"
+            ><span data-en="Guide">使用指南</span
+            ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-external" /></svg
+          ></a>
+        </nav>
+        <button id="lang" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+            <use href="#i-globe" /></svg
+          ><span lang="en">EN</span>
+        </button>
+        <a class="gh" aria-label="GitHub" href="https://github.com/GoJerry/GitLeaf" target="_blank" rel="noopener"
+          ><svg width="19" height="19" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+            <use href="#i-github" /></svg
+          ><span>GitHub</span
+          ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+            <use href="#i-external" /></svg
+        ></a>
+        <button type="button" id="mobileMenu" aria-expanded="false" aria-controls="nav" aria-label="菜单 / Menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+            <use href="#i-menu" />
+          </svg>
+        </button>
+      </div>
     </header>
-    <main id="top">
+    <main>
       <section class="hero wrap">
+        <div class="art">
+          <img src="images/gitleaf.webp" width="1536" height="1024" fetchpriority="high" alt="" />
+        </div>
         <div class="intro">
-          <a class="version" href="https://github.com/GoJerry/GitLeaf/releases/latest"
-            ><span></span>GitLeaf v1.2.1 &nbsp;·&nbsp; MIT</a
-          >
+          <a class="badge" href="https://github.com/GoJerry/GitLeaf/releases/latest"
+            ><i></i> v1.2.1 <b></b> <span data-en="Release notes">版本更新</span
+            ><svg width="12" height="12" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-next" /></svg
+          ></a>
           <h1>
-            <span data-en="Read the diff.">看懂改动，</span><br /><em data-en="Trace the code.">追到源头。</em>
+            <span data-en="Review changes.">看清每次改动，</span><br /><em data-en="Commit with ease."
+              >放心提交。</em
+            >
           </h1>
           <p
-            data-en="Jump from a diff to a function, then go straight back. Practice your first commit and push with a real local Git repository."
+            data-en="A lightweight, open-source Git client for Windows and Mac. Compare files side by side, jump to definitions and stage exactly what you want to commit."
           >
-            从差异行跳到函数定义，读完一键返回。在自带的本地练习仓库里，试一次真正的提交和推送。
+            适用于 Windows 和 Mac 的轻量开源 Git 客户端。对照新旧代码，跳到函数定义，只提交选中的改动。
           </p>
-          <div class="cta">
-            <a class="primary" href="#downloads"
-              ><svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                aria-hidden="true"
-              >
-                <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
-              ><span data-en="Get GitLeaf">下载 GitLeaf</span></a
+          <div class="hero-actions">
+            <a
+              class="button primary"
+              id="quick"
+              href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-Windows-x64.zip"
+              ><svg width="19" height="19" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-windows" /></svg
+              ><span>下载 Windows 版</span
+              ><svg width="16" height="16" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-download" /></svg
+            ></a>
+            <a class="button secondary" href="#demo"
+              ><svg width="17" height="17" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-play" /></svg
+              ><span data-en="Try it online">在线体验</span></a
             >
-            <a class="secondary" href="#screens" data-en="See the app ↓">查看界面 ↓</a>
           </div>
-          <small data-en="Windows &amp; macOS  ·  Chinese UI  ·  No account needed"
-            >Windows 和 macOS　·　中文界面　·　免注册</small
-          >
+          <div class="alternates">
+            <span id="moreOS">macOS</span>
+            <a
+              id="appleLink"
+              href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-arm64.zip"
+              ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-apple" /></svg
+              ><span>Apple 芯片</span></a
+            >
+            <span class="dot" aria-hidden="true">·</span>
+            <a
+              id="intelLink"
+              href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-x64.zip"
+              >Intel</a
+            >
+            <span class="divider"></span>
+            <a href="#download"
+              ><span data-en="All downloads">全部版本</span
+              ><svg width="12" height="12" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-next" /></svg
+            ></a>
+          </div>
         </div>
-        <div class="demo" id="demo">
-          <div class="pane-header">
-            <img src="images/leaf.svg" alt="" width="21" height="21" />
-            <b>aurora-web</b>
+      </section>
+      <section class="wrap" id="demo" aria-labelledby="demoTitle">
+        <div class="demo-intro">
+          <h2 id="demoTitle"><span class="live"></span><span data-en="Interactive demo">在线体验</span></h2>
+          <p data-en="Practice with sample files. Your repositories stay untouched.">
+            仅用示例文件模拟，不会读取或修改你的本地仓库。
+          </p>
+          <button id="reset" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-reload" /></svg
+            ><span data-en="Reset demo">重新体验</span>
+          </button>
+        </div>
+        <div class="desktop">
+          <div class="windowbar">
+            <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="project"><img src="images/leaf.svg" width="18" height="18" alt="" />aurora-web</span>
             <span class="branch"
-              ><svg
-                width="15"
-                height="15"
-                viewBox="0 0 22 22"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-              >
-                <circle cx="5" cy="6" r="2.5" />
-                <circle cx="5" cy="17" r="2.5" />
-                <circle cx="17" cy="6" r="2.5" />
-                <path d="M5 8v6m1 1C7 10 17 14 17 8" /></svg
+              ><svg width="15" height="15" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-git" /></svg
               >feature/dashboard</span
             >
-            <span class="tag" data-en="Interactive sample">交互示例</span>
+            <div class="tabs">
+              <button id="changes" aria-pressed="true">
+                <span data-en="Changes">变更</span> <b id="changedCount">4</b>
+              </button>
+              <button id="history" aria-pressed="false">
+                <span data-en="Commits">提交历史</span> <b id="commitCount">0</b>
+              </button>
+            </div>
           </div>
-          <div class="filebar">
-            <button id="back" type="button" aria-label="返回 / Back" disabled>←</button>
-            <button id="forward" type="button" aria-label="前进 / Forward" disabled>→</button>
-            <span id="file">Dashboard.tsx</span>
-            <small id="count"></small>
+          <div id="sim"></div>
+          <div class="tipbar">
+            <span class="tip-label" data-en="TIP">提示</span><span id="hint" aria-live="polite"></span
+            ><button id="undo" type="button" hidden><span data-en="Undo commit">撤销提交</span></button>
           </div>
-          <div id="code"></div>
-          <div class="hint">
-            <span class="step" id="step">1/3</span><span id="hint" aria-live="polite"></span
-            ><button id="restart" type="button" data-en="Reset">重来</button>
+        </div>
+        <noscript>请打开 JavaScript 进行在线体验。Enable JavaScript to try the demo.</noscript>
+      </section>
+      <section class="wrap tour" id="tour">
+        <div class="overview">
+          <p class="eyebrow">GITLEAF <span>/</span> DESKTOP</p>
+          <h2 data-en="Your workspace, up close.">桌面工作台一览</h2>
+          <div class="choices" role="group" aria-label="桌面功能 / Features">
+            <button data-shot="diff" aria-pressed="true">
+              <span>01</span><b data-en="Compare and stage">对照差异，按块暂存</b
+              ><svg width="16" height="16" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-next" />
+              </svg>
+              <small
+                data-en="Review two versions together and stage one section at a time. Expand the full file for context."
+                >同屏查看新旧版本，展开完整文件，逐块挑选要提交的改动。</small
+              >
+            </button>
+            <button data-shot="code" aria-pressed="false">
+              <span>02</span><b data-en="Follow a call across files">从调用追到定义</b
+              ><svg width="16" height="16" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-next" />
+              </svg>
+              <small data-en="Follow a function into another file, then go back to the line you started from."
+                >浏览所有文件，沿着函数调用跨文件跳转，读完回到刚才的差异行。</small
+              >
+            </button>
+            <button data-shot="lesson" aria-pressed="false">
+              <span>03</span><b data-en="Practice on a real repository">在真实仓库里练习</b
+              ><svg width="16" height="16" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-next" />
+              </svg>
+              <small
+                data-en="Ten guided lessons walk you through commits, branches, conflicts and recovery on a local practice repo."
+                >10 节互动课带你练习提交、分支、冲突和回退，练习远端也在本机。</small
+              >
+            </button>
           </div>
-          <noscript>请启用 JavaScript 体验代码跳转。 Enable JavaScript for the interactive demo.</noscript>
+          <a
+            class="guide inline"
+            href="https://github.com/GoJerry/GitLeaf/blob/main/docs/guide.zh-CN.md"
+            target="_blank"
+            rel="noopener"
+            ><span data-en="Read the English walkthrough">跟做第一次提交</span
+            ><svg width="15" height="15" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-external" /></svg
+          ></a>
+        </div>
+        <div class="showcase">
+          <button id="enlarge" type="button" aria-label="打开大图 / Enlarge">
+            <img
+              id="shot"
+              width="1440"
+              height="900"
+              src="images/diff.png"
+              loading="lazy"
+              alt="GitLeaf 双栏差异"
+            /><span
+              ><svg width="16" height="16" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-expand" /></svg
+            ></span>
+          </button>
+          <p data-en="Desktop app screenshots · The desktop interface is currently in Simplified Chinese.">
+            GitLeaf 桌面版实拍 · 点击图片放大
+          </p>
         </div>
       </section>
-      <section id="screens" class="wrap">
-        <h2 data-en="From review to your first commit">从看差异到第一次提交</h2>
-        <div class="options" role="group" aria-label="界面预览 / Screenshots">
-          <button type="button" data-shot="diff" data-en="Split diff" aria-pressed="true">双栏对照</button>
-          <button type="button" data-shot="code" data-en="Source explorer" aria-pressed="false">全部文件</button>
-          <button type="button" data-shot="lesson" data-en="Guided practice" aria-pressed="false">实战教学</button>
+      <dialog id="lightbox">
+        <button aria-label="关闭 / Close">
+          <svg width="24" height="24" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+            <use href="#i-close" />
+          </svg></button
+        ><img alt="GitLeaf" />
+      </dialog>
+      <section class="downloads" id="download">
+        <div class="wrap">
+          <p class="eyebrow">DOWNLOAD <span>/</span> V1.2.1</p>
+          <h2 data-en="Get GitLeaf">下载 GitLeaf</h2>
+          <p class="req">
+            <span data-en="Install ">请先安装 </span
+            ><a href="https://git-scm.com/downloads" target="_blank" rel="noopener">Git 2.38+</a
+            ><span data-en=". The full ZIP includes Node.js. Lightweight builds use your existing Node.js 22+."
+              >。完整版内置 Node.js，轻量版需要系统已安装 Node.js 22+。</span
+            >
+          </p>
+          <div class="packages">
+            <article>
+              <div class="platform">
+                <svg width="30" height="30" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                  <use href="#i-windows" />
+                </svg>
+                <div>
+                  <h3>Windows</h3>
+                  <span>10 / 11 · x64</span>
+                </div>
+              </div>
+              <a
+                class="button primary"
+                href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-Windows-x64.zip"
+                ><svg width="17" height="17" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                  <use href="#i-download" /></svg
+                ><span data-en="Full ZIP">完整版 ZIP</span><small>35.3 MB</small></a
+              >
+              <a class="smalllink" href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf.exe"
+                ><span data-en="Lightweight EXE">轻量版 EXE</span> · 131 KB<svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  class="ico"
+                  aria-hidden="true"
+                >
+                  <use href="#i-download" /></svg
+              ></a>
+            </article>
+            <article>
+              <div class="platform">
+                <svg width="30" height="30" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                  <use href="#i-apple" />
+                </svg>
+                <div>
+                  <h3>macOS</h3>
+                  <span>Apple Silicon · ARM64</span>
+                </div>
+              </div>
+              <a
+                class="button primary"
+                href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-arm64.zip"
+                ><svg width="17" height="17" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                  <use href="#i-download" /></svg
+                ><span data-en="Full ZIP">完整版 ZIP</span><small>39.8 MB</small></a
+              >
+              <a
+                class="smalllink"
+                href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip"
+                ><span data-en="Universal lite">轻量通用版</span> · 243 KB<svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  class="ico"
+                  aria-hidden="true"
+                >
+                  <use href="#i-download" /></svg
+              ></a>
+            </article>
+            <article>
+              <div class="platform">
+                <svg width="30" height="30" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                  <use href="#i-apple" />
+                </svg>
+                <div>
+                  <h3>macOS</h3>
+                  <span>Intel · x64</span>
+                </div>
+              </div>
+              <a
+                class="button primary"
+                href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-x64.zip"
+                ><svg width="17" height="17" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                  <use href="#i-download" /></svg
+                ><span data-en="Full ZIP">完整版 ZIP</span><small>41.2 MB</small></a
+              >
+              <a
+                class="smalllink"
+                href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip"
+                ><span data-en="Universal lite">轻量通用版</span> · 243 KB<svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  class="ico"
+                  aria-hidden="true"
+                >
+                  <use href="#i-download" /></svg
+              ></a>
+            </article>
+          </div>
+          <div class="integrity">
+            <a href="https://github.com/GoJerry/GitLeaf/releases/latest/download/SHA256SUMS.txt"
+              >SHA-256
+              <svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-download" /></svg></a
+            ><span>·</span
+            ><a href="https://github.com/GoJerry/GitLeaf/releases/latest"
+              ><span data-en="Release notes">发行说明</span
+              ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-external" /></svg></a
+            ><span>·</span
+            ><a href="https://github.com/GoJerry/GitLeaf#run-from-source"
+              ><span data-en="Run from source">从源码运行</span
+              ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-external" /></svg
+            ></a>
+          </div>
+          <div class="faq">
+            <details>
+              <summary data-en="Which build should I download?">应该选择哪个版本？</summary>
+              <p
+                data-en="For Windows x64 choose the full Windows ZIP. On a Mac, open Apple menu → About This Mac. Choose Apple Silicon for an Apple M-series chip, or Intel for an Intel processor. Full Mac builds require macOS 13.5 or later. The universal launcher requires macOS 12 or later and a compatible Node.js 22+ installation."
+              >
+                Windows 64 位用户可下载 Windows 完整版。Mac 用户点击苹果菜单 → 关于本机，看到 M 系列芯片选 Apple
+                芯片版，看到 Intel 处理器选 Intel 版。Mac 完整版需要 macOS 13.5 及以上，轻量通用启动器需要 macOS 12
+                及以上和兼容的 Node.js 22+。
+              </p>
+            </details>
+            <details>
+              <summary data-en="How do I start the app?">下载后怎么启动？</summary>
+              <p
+                data-en="Extract the ZIP first. Windows users should keep the runtime folder alongside GitLeaf.exe. On Mac open GitLeaf.app. The Windows release is unsigned. Mac builds are ad hoc signed without Apple notarization. If your system blocks a launch, review and run the source instead."
+              >
+                完整解压后，Windows 双击 GitLeaf.exe，并保留旁边的 runtime 文件夹。Mac 打开 GitLeaf.app。Windows
+                版本尚未签名，Mac 版本使用临时签名，尚未通过 Apple 公证。如果系统阻止启动，可审阅源码后在本机运行。
+              </p>
+            </details>
+            <details>
+              <summary data-en="Where does my code go?">我的代码会上传到哪里？</summary>
+              <p
+                data-en="The web demo only changes sample data in this tab. The desktop app runs locally and uses system Git. Pushes go to the configured remote. Check its address first and open only trusted repositories."
+              >
+                在线体验仅在当前标签页内操作示例。桌面版使用本机
+                Git，项目留在原来的位置。推送会发送到你配置的远端，请先核对地址，并且只打开可信的仓库。
+              </p>
+            </details>
+          </div>
         </div>
-        <p id="caption" aria-live="polite"></p>
-        <a id="full" href="images/diff.png"
-          ><img id="screen" src="images/diff.png" width="1440" height="900" alt="GitLeaf" loading="lazy"
-        /></a>
-      </section>
-      <section id="downloads" class="wrap">
-        <h2 data-en="Choose your download">选择适合你的版本</h2>
-        <p>
-          <span data-en="Start with ">请先安装 </span><a href="https://git-scm.com/downloads">Git 2.38+</a
-          ><span data-en=". Portable builds include Node.js. Lightweight builds use your own Node.js 22+."
-            >。完整版已内置 Node.js，轻量版需要已有 Node.js 22+。</span
-          >
-        </p>
-        <div class="platforms">
-          <article>
-            <h3>Windows</h3>
-            <small>x64</small>
-            <a
-              class="primary"
-              href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-Windows-x64.zip"
-              data-en="Portable ZIP ↓"
-              >完整版 ZIP ↓</a
-            >
-            <a
-              href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf.exe"
-              data-en="Lightweight EXE ↓"
-              >轻量版 EXE ↓</a
-            >
-          </article>
-          <article>
-            <h3>macOS</h3>
-            <small>Apple Silicon · ARM64</small>
-            <a
-              class="primary"
-              href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-arm64.zip"
-              data-en="Portable ZIP ↓"
-              >完整版 ZIP ↓</a
-            >
-            <a
-              href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip"
-              data-en="Lightweight Universal ↓"
-              >轻量通用版 ↓</a
-            >
-          </article>
-          <article>
-            <h3>macOS</h3>
-            <small>Intel · x64</small>
-            <a
-              class="primary"
-              href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-x64.zip"
-              data-en="Portable ZIP ↓"
-              >完整版 ZIP ↓</a
-            >
-            <a
-              href="https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip"
-              data-en="Lightweight Universal ↓"
-              >轻量通用版 ↓</a
-            >
-          </article>
-        </div>
-        <p
-          class="notice"
-          data-en="Unzip all files before launch. Windows builds are unsigned. Mac builds are ad hoc signed without Apple notarization. If your OS blocks launch, review and run the source locally."
-        >
-          请完整解压再启动。Windows 版未签名，macOS 版使用临时签名，未经 Apple
-          公证。如果系统阻止启动，可以审阅源码后从本机运行。
-        </p>
-        <a
-          href="https://github.com/GoJerry/GitLeaf/releases/latest/download/SHA256SUMS.txt"
-          data-en="SHA-256 checksums"
-          >SHA-256 校验值</a
-        >　·　
-        <a href="https://github.com/GoJerry/GitLeaf#run-from-source" data-en="Run from source">从源码运行</a>
       </section>
     </main>
-    <footer class="wrap">
-      <b>GitLeaf</b
-      ><a href="https://github.com/GoJerry/GitLeaf/blob/main/docs/commercial.md" data-en="Commercial use"
-        >商业集成</a
-      ><a href="https://github.com/GoJerry/GitLeaf/blob/main/LICENSE">MIT</a
-      ><a href="https://github.com/GoJerry/GitLeaf/issues/new/choose" data-en="Give feedback ↗">问题反馈 ↗</a>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="#top"><img src="images/leaf.svg" width="25" height="25" alt="" />GitLeaf</a>
+        <a href="https://github.com/GoJerry/GitLeaf/blob/main/LICENSE" data-en="MIT License">MIT 开源许可</a>
+        <a href="https://github.com/GoJerry/GitLeaf/blob/main/docs/commercial.md" data-en="Commercial use"
+          >商业集成</a
+        >
+        <a href="https://github.com/GoJerry/GitLeaf/issues/new/choose" data-en="Feedback">问题反馈</a>
+        <a href="https://github.com/GoJerry/GitLeaf" target="_blank" rel="noopener"
+          ><svg width="17" height="17" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+            <use href="#i-github" /></svg
+          >GitHub</a
+        >
+      </div>
     </footer>
   </body>
 </html>
