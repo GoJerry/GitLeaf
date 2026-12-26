@@ -1,0 +1,36 @@
+# Optional GitLab.com mirror of GoJerry/GitLeaf. Use a commit-pinned copy
+# as the project's CI/CD configuration. This file is inert on GitHub.
+workflow:
+  rules:
+    - if: '$CI_SERVER_HOST == "gitlab.com" && $CI_COMMIT_BRANCH == "main" && ($CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web")'
+    - when: never
+
+sync_from_github:
+  image:
+    name: alpine/git:v2.56.1@sha256:9715cfe170c5ace9f686bf65e325bca30296b8ad7ba20a910e4db2df17a224d5
+    entrypoint: [""]
+  variables:
+    GIT_STRATEGY: empty
+    GIT_TERMINAL_PROMPT: "0"
+  resource_group: gitleaf-mirror
+  timeout: 5m
+  script:
+    - |
+      set -eu
+      upstream=https://github.com/GoJerry/GitLeaf.git
+      # Avoid transferring repository objects on idle checks. Never checkout
+      # or execute code from either repository. Only update this job's project.
+      git ls-remote --refs "$upstream" 'refs/heads/*' 'refs/tags/*' > source.refs
+      git ls-remote --refs "$CI_REPOSITORY_URL" 'refs/heads/*' 'refs/tags/*' > target.refs
+      grep -q '[[:space:]]refs/heads/main$' source.refs
+      if cmp -s source.refs target.refs; then
+        echo 'Branch and tag references already match GitHub.'
+        exit 0
+      fi
+
+      git init --quiet --bare sync.git
+      git -C sync.git fetch --quiet --no-tags "$upstream" 'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*'
+      git -C sync.git rev-parse --verify 'refs/heads/main^{commit}'
+      # No force, no prune. If a ref diverges, fail the entire push.
+      git -C sync.git push --quiet --atomic "$CI_REPOSITORY_URL" 'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*'
+      echo 'Published GitHub branch and tag updates to GitLab.'
