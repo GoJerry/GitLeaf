@@ -90,7 +90,7 @@ if (( bundled )); then
   fi
   /usr/bin/plutil -insert GitLeafBundledNode -bool YES "$plist"
   # Preserve a valid upstream signature. Sign unsigned Mach-O helpers before the enclosing bundle.
-  if ! /usr/bin/codesign --verify --strict "$helper" >/dev/null 2>&1; then sign "$helper"; fi
+  if ! /usr/bin/codesign --display "$helper" >/dev/null 2>&1; then sign "$helper"; fi
   verify_signature "$helper"
   [[ "$("$helper" --version)" == "$(node --version)" ]] || die '内置 Node.js 版本与构建环境不一致。'
 fi
@@ -99,7 +99,7 @@ fi
 # Render every Retina and standard icon size using only macOS frameworks.
 mkdir "$work/GitLeaf.iconset"
 /usr/bin/xcrun --sdk macosx clang -Os -fobjc-arc macos/Icon.m \
-  -framework Foundation -framework CoreGraphics -framework ImageIO -o "$work/render-icon"
+  -framework Foundation -framework CoreFoundation -framework CoreGraphics -framework ImageIO -o "$work/render-icon"
 "$work/render-icon" "$work/GitLeaf.iconset"
 /usr/bin/iconutil -c icns -o "$resources/GitLeaf.icns" "$work/GitLeaf.iconset"
 

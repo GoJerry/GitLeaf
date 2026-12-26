@@ -71,9 +71,11 @@ static int fail(BOOL check, NSString *message, NSString *download) {
     fprintf(stderr, "GitLeaf: %s\n", message.UTF8String);
     if (!check) {
         [NSApplication sharedApplication];
-        if (@available(macOS 14.0, *)) {
-            [NSApp activate];
-        } else {
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 140000
+        if (@available(macOS 14.0, *)) [NSApp activate];
+        else
+#endif
+        {
             [NSApp activateIgnoringOtherApps:YES];
         }
         NSAlert *alert = [NSAlert new];
@@ -141,8 +143,8 @@ int main(int argc, const char *argv[]) {
         }
         // The server owns its idle timeout. Leave the launcher out of memory
         // once startup succeeds so another Finder launch can reopen the page.
-        for (int i = 0; i < 20 && task.running; i++) [NSThread sleepForTimeInterval:0.05];
-        if (!task.running && task.terminationStatus != 0) {
+        for (int i = 0; i < 20 && [task isRunning]; i++) [NSThread sleepForTimeInterval:0.05];
+        if (![task isRunning] && task.terminationStatus != 0) {
             return fail(NO, @"本地服务未能启动。请检查默认浏览器与目录权限，或在终端运行 "
                             @"GitLeaf.app/Contents/MacOS/GitLeaf --check 查看原因。", nil);
         }
