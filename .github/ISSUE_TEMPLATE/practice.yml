@@ -1,0 +1,33 @@
+name: Practice feedback · 练习反馈
+description: Stuck in the demo or a lesson? 哪一步卡住了？无需填写 Git 版本。
+title: "[Practice] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Your answer will be public. 这里的内容会公开。**
+        Use the [sample project](https://gojerry.github.io/GitLeaf/?lang=en#demo). Omit real names, contact details, file paths, private code and credentials.
+        请用[示例项目](https://gojerry.github.io/GitLeaf/?lang=zh#demo)描述，省略真实姓名、联系方式、文件路径、内部代码和凭据。
+
+        For security concerns, follow the [private reporting instructions](https://github.com/GoJerry/GitLeaf/blob/main/SECURITY.md). 请勿在这里提交漏洞细节。
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where were you practicing? · 你在哪里练习？
+      options:
+        - Website demo · 官网在线体验
+        - Desktop practice project · 桌面练习项目
+        - Learning center · 学习中心
+        - Guide or video · 使用指南或视频
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: Which step was confusing? · 哪一步没看懂？
+      description: What did you try? What did you expect? 你试了什么操作？当时希望看到什么结果？
+      placeholder: |
+        After I clicked Undo commit, I couldn't tell whether my edits were still there.
+        点了“撤销提交”后，我不确定刚才的代码改动还在不在。
+    validations:
+      required: true

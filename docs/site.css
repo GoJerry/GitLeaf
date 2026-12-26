@@ -1377,3 +1377,152 @@ footer .brand {
     padding-inline: 7px;
   }
 }
+
+.demo-links,
+.demo-links a,
+#shareDemo,
+#manualShare,
+.community-links a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.demo-links {
+  justify-content: space-between;
+  margin-top: 9px;
+  color: #acbcdb;
+  font-size: 13px;
+}
+.demo-links a,
+#shareDemo {
+  min-height: 36px;
+}
+#shareDemo {
+  color: var(--blue);
+}
+.demo-links a:hover,
+#shareDemo:hover {
+  color: #fff;
+}
+#manualShare {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  color: var(--mute);
+  font-size: 13px;
+  margin-top: 6px;
+}
+#manualShare input {
+  width: min(355px, 100%);
+  min-width: 0;
+  border: 1px solid #4566a5;
+  background: var(--pane);
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+.community {
+  display: grid;
+  grid-template-columns: 42fr 48fr;
+  gap: 10%;
+  align-items: center;
+  margin-bottom: 78px;
+  padding: 48px 4%;
+  border: 1px solid #8ba9ea35;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 4% 0, #18336766, transparent 65%), #0b111e;
+}
+.community h2 {
+  font-size: clamp(29px, 2.8vw, 40px);
+  letter-spacing: -0.04em;
+  margin: 16px 0 18px;
+}
+.community p:not(.eyebrow) {
+  color: #b3c2dc;
+  line-height: 1.8;
+}
+.community p.community-note {
+  font-size: 12px;
+  color: #96a7c4;
+  margin-top: 22px;
+}
+.community-links a {
+  gap: 18px;
+  justify-content: space-between;
+  padding: 19px 0;
+  color: #a6b4ce;
+  font-size: 14px;
+}
+.community-links a:first-child {
+  padding-top: 0;
+}
+.community-links a:last-child {
+  padding-bottom: 0;
+}
+.community-links a + a {
+  border-top: 1px solid var(--border);
+}
+.community-links strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 3px;
+}
+.community-links svg {
+  color: var(--blue);
+  flex: none;
+}
+.community-links a:hover strong,
+.community-links a:focus-visible strong {
+  color: var(--blue);
+}
+@media (min-width: 731px) and (max-width: 1110px) {
+  .topbar {
+    gap: 17px;
+  }
+  nav {
+    margin-inline: auto;
+    gap: 16px;
+  }
+  nav a {
+    white-space: nowrap;
+  }
+  footer .wrap {
+    gap: 16px;
+  }
+  .community {
+    gap: 5%;
+  }
+}
+@media (min-width: 731px) and (max-width: 855px) {
+  nav {
+    gap: 11px;
+  }
+}
+@media (max-width: 730px) {
+  .community {
+    display: block;
+    padding: 29px 22px;
+    margin-bottom: 45px;
+    border-radius: 15px;
+  }
+  .community p:not(.eyebrow) {
+    font-size: 14px;
+  }
+  .community p.community-note {
+    font-size: 12px;
+    margin-top: 12px;
+  }
+  .community-links {
+    margin-top: 26px;
+  }
+  .community-links a {
+    font-size: 13px;
+    padding-block: 15px;
+  }
+  .community-links strong {
+    font-size: 16px;
+  }
+  .demo-links {
+    font-size: 12px;
+  }
+}

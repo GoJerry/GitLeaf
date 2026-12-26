@@ -40,14 +40,19 @@
     <meta name="twitter:image" content="https://gojerry.github.io/GitLeaf/images/social.png" />
     <link rel="icon" href="images/leaf.svg" />
     <link rel="preload" href="images/gitleaf.webp" as="image" />
-    <link rel="stylesheet" href="site.css?v=2" />
+    <link rel="stylesheet" href="site.css?v=3" />
     <link rel="stylesheet" href="playground.css" />
     <script src="playground.js?v=2" defer></script>
-    <script src="site.js?v=2" defer></script>
+    <script src="site.js?v=3" defer></script>
   </head>
   <body id="top">
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="sprite">
       <defs>
+        <g id="i-link">
+          <path
+            d="M9.5 14.5l5-5m-2.9-2.9L14 4.2a4.1 4.1 0 0 1 5.8 5.8l-3.3 3.3a4.1 4.1 0 0 1-4.9.7m.8-4a4.1 4.1 0 0 0-4.9.7L4.2 14a4.1 4.1 0 0 0 5.8 5.8l2.4-2.4"
+          />
+        </g>
         <g id="i-star"><path d="m12 2 3 6.4 7 .95-5.1 5 1.25 7L12 18l-6.15 3.35 1.25-7-5.1-5 7-.95z" /></g>
         <g id="i-deploy">
           <rect x="2" y="4" width="20" height="13" rx="2" />
@@ -118,6 +123,7 @@
           <a href="#tour" data-en="Features">功能预览</a>
           <a href="#download" data-en="Download">下载</a>
           <a href="#services" data-en="Teams">企业服务</a>
+          <a href="#community" data-en="Community">社区</a>
           <a
             href="https://github.com/GoJerry/GitLeaf/blob/main/docs/guide.zh-CN.md"
             class="guide"
@@ -300,6 +306,27 @@
             ><button id="undo" type="button" hidden><span data-en="Undo commit">撤销提交</span></button>
           </div>
         </div>
+        <div class="demo-links">
+          <a
+            href="https://github.com/GoJerry/GitLeaf/issues/new?template=practice.yml"
+            target="_blank"
+            rel="noopener"
+          >
+            <span data-en="Stuck on a step?">哪一步卡住了？</span
+            ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-external" />
+            </svg>
+          </a>
+          <button type="button" id="shareDemo" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-link" /></svg
+            ><span aria-live="polite" data-en="Copy demo link">复制练习链接</span>
+          </button>
+        </div>
+        <label id="manualShare" hidden>
+          <span data-en="Copy this public demo link">请手动复制公开练习链接</span>
+          <input type="text" readonly autocomplete="off" />
+        </label>
         <div id="starPrompt" hidden>
           <span data-en="Was this exercise useful? Star GitLeaf to find it again."
             >这次练习帮到你了吗？给 GitLeaf 点个 Star，方便下次找到它。</span
@@ -554,7 +581,7 @@
               href="https://github.com/GoJerry/GitLeaf/issues/new?template=services.yml"
               target="_blank"
               rel="noopener"
-              ><span data-en="Ask about services">公开咨询服务</span
+              ><span data-en="Ask about paid services">咨询付费服务</span
               ><svg width="17" height="17" viewBox="0 0 24 24" class="ico" aria-hidden="true">
                 <use href="#i-external" /></svg
             ></a>
@@ -620,6 +647,66 @@
           </article>
         </div>
       </section>
+      <section class="wrap community" id="community" aria-labelledby="communityTitle">
+        <div>
+          <p class="eyebrow">GITLEAF <span>/</span> COMMUNITY</p>
+          <h2 id="communityTitle" data-en="Help someone learn Git">一起把 Git 讲明白</h2>
+          <p
+            data-en="Tell us where you got stuck, suggest a lesson or improve a guide. Feedback in English or Chinese is welcome."
+          >
+            一句没看懂的提示、一次不知道怎么补救的提交，都可以成为下一节课的起点。欢迎用中文或英文交流。
+          </p>
+          <p
+            class="community-note"
+            data-en="GitHub issues are public. Stick to sample files and omit private details."
+          >
+            GitHub 反馈公开可见，请用练习项目举例，省略个人和企业信息。
+          </p>
+        </div>
+        <div class="community-links">
+          <a
+            href="https://github.com/GoJerry/GitLeaf/issues/new?template=practice.yml"
+            target="_blank"
+            rel="noopener"
+          >
+            <span
+              ><strong data-en="Give practice feedback">说说卡在哪一步</strong
+              ><span data-en="What did you click, and what did you expect?"
+                >告诉我们你点了哪里、原本以为会发生什么。</span
+              ></span
+            >
+            <svg width="20" height="20" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-external" />
+            </svg>
+          </a>
+          <a
+            href="https://github.com/GoJerry/GitLeaf/issues/new?template=feature.yml"
+            target="_blank"
+            rel="noopener"
+          >
+            <span
+              ><strong data-en="Suggest the next lesson">建议下一节课</strong
+              ><span data-en="Describe a task you want to learn, like resolving a conflict."
+                >想学怎么处理合并冲突？说说你的场景。</span
+              ></span
+            >
+            <svg width="20" height="20" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-external" />
+            </svg>
+          </a>
+          <a href="https://github.com/GoJerry/GitLeaf/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">
+            <span
+              ><strong data-en="Make a first contribution">第一次参与贡献</strong
+              ><span data-en="Clarify an instruction or check a keyboard shortcut."
+                >从改清楚一句提示或核对一个快捷键开始。</span
+              ></span
+            >
+            <svg width="20" height="20" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-external" />
+            </svg>
+          </a>
+        </div>
+      </section>
     </main>
     <footer>
       <div class="wrap">
@@ -629,6 +716,7 @@
         <a href="https://github.com/GoJerry/GitLeaf/blob/main/docs/commercial.md" data-en="Commercial use"
           >商业集成</a
         >
+        <a href="#community" data-en="Community">参与社区</a>
         <a href="https://github.com/GoJerry/GitLeaf/issues/new/choose" data-en="Feedback">问题反馈</a>
         <a href="https://github.com/GoJerry/GitLeaf" target="_blank" rel="noopener"
           ><svg width="17" height="17" viewBox="0 0 24 24" class="ico" aria-hidden="true">

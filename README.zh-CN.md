@@ -8,7 +8,7 @@
   <a href="https://github.com/GoJerry/GitLeaf/releases/latest">下载桌面版</a> ·
   <a href="docs/guide.zh-CN.md">跟做第一次提交</a> ·
   <a href="README.md">English</a> ·
-  <a href="CONTRIBUTING.md">参与开发</a>
+  <a href="#参与社区">参与社区</a>
 </p>
 <p align="center">
   <a href="https://github.com/GoJerry/GitLeaf/actions/workflows/ci.yml"><img src="https://github.com/GoJerry/GitLeaf/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and test"></a>
@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Windows%20%7C%20macOS-24292f" alt="Windows and macOS">
 </p>
 
-GitLeaf 是一个轻量中文 Git 客户端。左侧列出这次改动，右侧对照新旧代码。按块暂存，沿着调用读源码，再回到刚才的差异行。首次打开就有练习项目，提交和推送都能在本机完成。
+GitLeaf 是按 [MIT 许可](LICENSE)开源的轻量中文 Git 客户端，个人和企业都可免费使用。左侧列出这次改动，右侧对照新旧代码。按块暂存，沿着调用读源码，再回到刚才的差异行。首次打开就有练习项目，提交和推送都能在本机完成。
 
 <p align="center">
   <a href="https://gojerry.github.io/GitLeaf/?lang=zh#video"><img src="docs/images/demo-zh.png" width="840" alt="观看 27 秒演示，看看提交时漏掉文件后怎么补救"></a>
@@ -86,8 +86,18 @@ GitLeaf 复用系统 Git 和浏览器，服务只监听 `127.0.0.1`。无需注�
 
 咨询内容会公开显示。请使用虚构示例，避免填写联系方式、凭据和内部代码。
 
+## 参与社区
+
+想带同事练习一次提交？打开[在线体验](https://gojerry.github.io/GitLeaf/?lang=zh#demo)，点击**复制练习链接**。对方会从相同语言的初始示例开始，链接里没有你的提交说明或本地路径。
+
+- [说说卡在哪一步](https://github.com/GoJerry/GitLeaf/issues/new?template=practice.yml)。用练习项目举一个例子就行。
+- [建议下一节课](https://github.com/GoJerry/GitLeaf/issues/new?template=feature.yml)。哪项 Git 操作是你想学又担心做错的？
+- [第一次参与贡献](CONTRIBUTING.md)。核对一个快捷键，或把指南里的一步写得更清楚。
+
+中英文反馈都欢迎。GitHub 议题公开可见，请勿提交敏感信息。
+
 ## 商用与参与
 
 [MIT 许可](LICENSE)允许商业使用、修改和分发，需保留版权和许可声明。图标使用 [Lucide 许可](LICENSE-lucide)，完整版中的 Node.js 保留独立许可。详见[商业集成说明](docs/commercial.md)。
 
-[问题反馈和需求建议](https://github.com/GoJerry/GitLeaf/issues/new/choose) · [参与开发](CONTRIBUTING.md) · [版本记录](CHANGELOG.md)
+[桌面问题反馈](https://github.com/GoJerry/GitLeaf/issues/new?template=bug.yml) · [安全说明](SECURITY.md) · [版本记录](CHANGELOG.md)

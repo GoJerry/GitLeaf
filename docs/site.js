@@ -59,7 +59,41 @@
     $('#intelLink').setAttribute('aria-label', translate('下载 Intel Mac 版', 'Download for Intel Mac'));
   }
 
+  const share = $('#shareDemo');
+  const manual = $('#manualShare');
+  const shareLabel = share.querySelector('span');
+  let shareTimer;
+  function resetShare() {
+    clearTimeout(shareTimer);
+    manual.hidden = true;
+    shareLabel.textContent = translate('复制练习链接', 'Copy demo link');
+    share.querySelector('use').setAttribute('href', '#i-link');
+  }
+  share.hidden = false;
+  share.onclick = async () => {
+    resetShare();
+    // Always start a fresh exercise. Never share the current URL, draft or local file path.
+    const language = translate('zh-CN', 'en');
+    const url = $('link[hreflang="' + language + '"]').href + '#demo';
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      if (language !== document.documentElement.lang) return;
+      manual.hidden = false;
+      const input = manual.querySelector('input');
+      input.value = url;
+      input.focus();
+      input.select();
+      return;
+    }
+    if (language !== document.documentElement.lang) return;
+    shareLabel.textContent = translate('链接已复制', 'Link copied');
+    share.querySelector('use').setAttribute('href', '#i-check');
+    shareTimer = setTimeout(resetShare, 2800);
+  };
+
   function translatePage() {
+    resetShare();
     document.documentElement.lang = english ? 'en' : 'zh-CN';
     document.title = translate(
       'GitLeaf · 轻量开源 Git 客户端',

@@ -46,7 +46,17 @@ async function check() {
     const text = (selector) => el(selector).textContent();
     const attr = (selector, name) => el(selector).getAttribute(name);
     const click = (selector) => el(selector).click();
-    await page.goto(root + '?lang=zh');
+    await page.goto(root + '?lang=zh&source=private');
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (value) => {
+            window.copiedDemo = value;
+          },
+        },
+      });
+    });
     await el('[data-jump="useStats"]').waitFor();
     assert.equal(await attr('html', 'lang'), 'zh-CN');
     assert.equal(await attr('[property="og:image"]', 'content'), root + 'images/social.png');
@@ -65,6 +75,16 @@ async function check() {
     assert.equal(await attr('#saveFilm', 'href'), 'media/GitLeaf-en.mp4');
     await click('#closeFilm');
     await page.waitForFunction(() => !document.querySelector('#player').hasAttribute('src'));
+    const practice = repository + '/issues/new?template=practice.yml';
+    assert.equal(await attr('.demo-links a', 'href'), practice);
+    assert.deepEqual(await el('.community-links a').evaluateAll((links) => links.map((a) => a.href)), [
+      practice,
+      repository + '/issues/new?template=feature.yml',
+      repository + '/blob/main/CONTRIBUTING.md',
+    ]);
+    await click('#shareDemo');
+    assert.equal(await text('#shareDemo span'), '链接已复制');
+    assert.equal(await page.evaluate(() => window.copiedDemo), root + '?lang=zh#demo');
     const assets = await el('#download a').evaluateAll((nodes) => nodes.map((a) => a.href));
     for (const file of [
       'GitLeaf-Windows-x64.zip',
@@ -101,12 +121,17 @@ async function check() {
     await el('#message').fill(message);
     await click('#lang');
     assert.equal(await attr('html', 'lang'), 'en');
-    assert.match(page.url(), /\?lang=en#demo$/);
+    assert.equal(new URL(page.url()).searchParams.get('lang'), 'en');
+    assert.equal(new URL(page.url()).hash, '#demo');
+    assert.equal(await text('#shareDemo span'), 'Copy demo link');
     assert.equal(await el('#message').inputValue(), message);
     assert.equal(await el('[data-stage]:checked').count(), 2);
     await click('#commit');
     assert.equal(await text('#changedCount'), '2');
     assert.ok(await el('#starPrompt').isVisible());
+    await click('#shareDemo');
+    assert.equal(await page.evaluate(() => window.copiedDemo), root + '?lang=en#demo');
+    assert.equal(await text('#shareDemo span'), 'Link copied');
     assert.equal(await attr('#starPrompt a', 'href'), repository);
     await click('#history');
     assert.equal(await text('.entries button span'), message);
@@ -153,19 +178,38 @@ async function check() {
       );
     }
     await click('#mobileMenu');
+    await click('nav a[href="#community"]');
+    assert.equal(await text('#communityTitle'), 'Help someone learn Git');
+    assert.equal(new URL(page.url()).hash, '#community');
+    await click('#mobileMenu');
     await el('nav a[href="#demo"]').click();
     await click('[data-stage="Dashboard"]');
     assert.ok(await el('#commit').isDisabled());
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async () => {
+            throw new Error('Clipboard denied');
+          },
+        },
+      });
+    });
+    await click('#shareDemo');
+    assert.ok(await el('#manualShare').isVisible());
+    assert.equal(await el('#manualShare input').inputValue(), root + '?lang=en#demo');
     await click('[data-stage="TrendCard"]');
     await click('#commit');
     await click('#undo');
     await click('#lang');
     assert.equal(await attr('html', 'lang'), 'zh-CN');
     assert.equal(await el('[data-stage="TrendCard"]').isChecked(), true);
+    assert.ok(await el('#manualShare').isHidden());
+    assert.equal(await text('#communityTitle'), '一起把 Git 讲明白');
     assert.deepEqual(errors, []);
     console.log(
       engine +
-        ' passed bilingual site, videos, services, Star prompts, assets, navigation, staging, undo and responsive checks'
+        ' passed bilingual site, videos, services, community, safe demo sharing, Star prompts, assets, navigation, staging, undo and responsive checks'
     );
   } finally {
     await browser.close();

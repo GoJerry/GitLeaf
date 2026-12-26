@@ -1,6 +1,26 @@
 # Contributing to GitLeaf
 
-欢迎中文和英文反馈。请先用练习项目复现问题，隐藏真实路径、身份、远端和私有代码。涉及安全问题请阅读 [SECURITY.md](SECURITY.md)。
+欢迎中文和英文反馈。安全问题请按[私密报告说明](SECURITY.md)处理。
+
+English and Chinese contributions are welcome. For security issues, follow the [private reporting instructions](SECURITY.md).
+
+## 第一次参与 · Your first contribution
+
+打开[中文在线练习](https://gojerry.github.io/GitLeaf/?lang=zh#demo)，任选一项体验，无需安装。
+
+Open the [English demo](https://gojerry.github.io/GitLeaf/?lang=en#demo) and pick one task. All three work in your browser.
+
+| 试一试 · Try this | 怎样反馈 · What to send |
+| --- | --- |
+| 提交一个示例文件，再撤销。Commit a sample file, then undo. | [练习反馈 · Practice feedback](https://github.com/GoJerry/GitLeaf/issues/new?template=practice.yml) 写下你预期的结果和真正看到的内容。Compare the expected and actual results. |
+| 对照[中文指南](docs/guide.zh-CN.md)和[英文指南](docs/guide.en.md)核对一个按钮或快捷键。Check a button or key in both guides. | 提交一个小改动，注明系统和实际操作。Open a small pull request with the platform and steps you checked. |
+| 想想最近一次不敢执行的 Git 操作。Pick one Git task you hesitated to try. | [建议新课程 · Suggest a lesson](https://github.com/GoJerry/GitLeaf/issues/new?template=feature.yml) 用虚构的文件名说明目标。Use sample file names and explain the desired outcome. |
+
+先[查看已有议题](https://github.com/GoJerry/GitLeaf/issues)，遇到相同的问题可补充复现步骤。请勿公开联系信息、客户资料或凭据。
+
+Search existing issues first. If a report matches yours, add steps there. Keep contact details, customer data and credentials private.
+
+## 开发环境 · Development setup
 
 Start from a clean clone with Node.js 22+ and Git 2.38+. There are no npm dependencies to install.
 
@@ -20,9 +40,10 @@ Browser tooling is isolated from application dependencies and release packages. 
 npm ci --prefix tests/ui --ignore-scripts
 node tests/ui/node_modules/playwright-core/cli.js install webkit
 node tests/ui/check.cjs webkit
+node tests/ui/site.cjs webkit
 ```
 
-With Chrome already installed you can run `node tests/ui/check.cjs chrome` after the same `npm ci` step.
+With Chrome installed, run `node tests/ui/check.cjs chrome` for the app and `node tests/ui/site.cjs chrome` for the website after the same `npm ci` step.
 
 ### Where things live
 
@@ -30,6 +51,7 @@ With Chrome already installed you can run `node tests/ui/check.cjs chrome` after
 | --- | --- |
 | `server/` | Git process wrapper, repository boundaries, operations, diff and symbol lookup |
 | `public/` | Browser UI, split diff, source reader and lessons |
+| `docs/` | Bilingual website, interactive demo and guides |
 | `tests/` | Node test runner and real Git fixtures |
 | `windows/`, `macos/` | Native launchers, icons, package verification |
 | `scripts/` | Bundling a tested Node distribution with its notices |

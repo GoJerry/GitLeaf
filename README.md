@@ -8,7 +8,7 @@
   <a href="https://github.com/GoJerry/GitLeaf/releases/latest">Download</a> ·
   <a href="docs/guide.en.md">Make your first commit</a> ·
   <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a>
+  <a href="#community">Community</a>
 </p>
 <p align="center">
   <a href="https://github.com/GoJerry/GitLeaf/actions/workflows/ci.yml"><img src="https://github.com/GoJerry/GitLeaf/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and test"></a>
@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Windows%20%7C%20macOS-24292f" alt="Windows and macOS">
 </p>
 
-GitLeaf is a lightweight Git GUI for Windows and macOS. Stage one hunk, follow a call across files and return to the exact diff you were reviewing. The first launch gives you a real repository and a local remote to practice on. **The UI is in Simplified Chinese.** The [English guide](docs/guide.en.md) maps the controls to English.
+GitLeaf is a lightweight, [MIT-licensed](LICENSE) Git GUI for Windows and macOS. Stage one hunk, follow a call across files and return to the exact diff you were reviewing. The first launch gives you a real repository and a local remote to practice on. **The UI is in Simplified Chinese.** The [English guide](docs/guide.en.md) maps the controls to English.
 
 <p align="center">
   <a href="https://gojerry.github.io/GitLeaf/?lang=en#video"><img src="docs/images/demo-en.png" width="840" alt="Watch the 27-second demo of how to fix a commit with a missing file"></a>
@@ -86,8 +86,18 @@ Companies and individuals can use GitLeaf commercially under the [MIT license](L
 
 Inquiries are public. Use fictional examples and omit contact details, credentials and private code.
 
+## Community
+
+[Try the practice project](https://gojerry.github.io/GitLeaf/?lang=en#demo) with a friend. Click **Copy demo link** to share a fresh exercise in your language. The link contains no commit messages or local paths.
+
+- [Tell us where you got stuck](https://github.com/GoJerry/GitLeaf/issues/new?template=practice.yml). One example from the practice project is enough.
+- [Suggest the next lesson](https://github.com/GoJerry/GitLeaf/issues/new?template=feature.yml). What Git operation would you like to try safely?
+- [Make a first contribution](CONTRIBUTING.md). Test a shortcut or clarify a step in either guide.
+
+Feedback and contributions are welcome in English and Chinese. Please keep sensitive information out of public issues.
+
 ## License and community
 
 [MIT](LICENSE) permits commercial use, modification and redistribution with the required notices. [Lucide icons](LICENSE-lucide) and the Node.js runtime in portable packages retain their own license notices. See [commercial use](docs/commercial.md) for distribution details.
 
-[Report a problem or suggest a lesson](https://github.com/GoJerry/GitLeaf/issues/new/choose) · [Build and contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[Report a desktop bug](https://github.com/GoJerry/GitLeaf/issues/new?template=bug.yml) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
