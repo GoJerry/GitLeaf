@@ -4,6 +4,7 @@
 <p align="center">
   <a href="https://gojerry.github.io/GitLeaf/?lang=en">Website</a> ·
   <a href="https://gojerry.github.io/GitLeaf/?lang=en#demo">Try online</a> ·
+  <a href="#team-services">Team services</a> ·
   <a href="https://github.com/GoJerry/GitLeaf/releases/latest">Download</a> ·
   <a href="docs/guide.en.md">Make your first commit</a> ·
   <a href="README.zh-CN.md">简体中文</a> ·
@@ -17,7 +18,16 @@
 
 GitLeaf is a lightweight Git GUI for Windows and macOS. Stage one hunk, follow a call across files and return to the exact diff you were reviewing. The first launch gives you a real repository and a local remote to practice on. **The UI is in Simplified Chinese.** The [English guide](docs/guide.en.md) maps the controls to English.
 
-![Practice project with grouped changes, a split diff and staged files](docs/images/diff.png)
+<p align="center">
+  <a href="https://gojerry.github.io/GitLeaf/?lang=en#video"><img src="docs/images/demo-en.png" width="840" alt="Watch the 27-second demo of how to fix a commit with a missing file"></a>
+</p>
+<p align="center">
+  <a href="https://gojerry.github.io/GitLeaf/?lang=en#video"><strong>▶ Watch in English · 27s</strong></a> ·
+  <a href="https://gojerry.github.io/GitLeaf/?lang=zh#video">中文演示</a> ·
+  <a href="https://gojerry.github.io/GitLeaf/media/GitLeaf-en.mp4">Open MP4</a>
+</p>
+
+If GitLeaf helped you review a change, click **Star** at the top of the [GitHub repository](https://github.com/GoJerry/GitLeaf) to find it again.
 
 ## Get GitLeaf
 
@@ -53,6 +63,8 @@ npm start
 
 ## Daily work
 
+![Practice project with grouped changes, a split diff and staged files](docs/images/diff.png)
+
 - **Review** changes by file, expand unchanged lines, switch to a unified diff and stage individual hunks.
 - **Trace** a change through the working tree, index or a historical snapshot. Definition lookup uses lightweight heuristics. Dynamic calls and generated code may have no result or several candidates.
 - **Collaborate** with fetch, fast-forward pull, push, merge, rebase, conflict resolution, cherry-pick, stash and tags.
@@ -61,6 +73,18 @@ npm start
 ## Local by design
 
 GitLeaf uses your system Git and browser. The server listens on `127.0.0.1`. There is no GitLeaf account, telemetry or bundled browser. Git network operations use the configured remote and your existing credentials. Only open trusted repositories. Hooks and filters run with your permissions. Read the [security notes](SECURITY.md) before working with sensitive projects.
+
+## Team services
+
+Companies and individuals can use GitLeaf commercially under the [MIT license](LICENSE) at no charge. Our team offers optional paid services.
+
+- **Deployment assistance** covers Windows and macOS checks, a pilot installation and rollback instructions.
+- **Hands-on training** lets your team stage individual changes, check a push and undo a commit in a practice repository.
+- **Technical support** helps reproduce bugs and plan upgrades. We agree on scope, fees and response times in advance.
+
+[Services and distribution details](docs/commercial.md) · [Ask about services on GitHub](https://github.com/GoJerry/GitLeaf/issues/new?template=services.yml)
+
+Inquiries are public. Use fictional examples and omit contact details, credentials and private code.
 
 ## License and community
 

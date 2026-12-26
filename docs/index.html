@@ -40,14 +40,25 @@
     <meta name="twitter:image" content="https://gojerry.github.io/GitLeaf/images/social.png" />
     <link rel="icon" href="images/leaf.svg" />
     <link rel="preload" href="images/gitleaf.webp" as="image" />
-    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="site.css?v=2" />
     <link rel="stylesheet" href="playground.css" />
-    <script src="playground.js" defer></script>
-    <script src="site.js" defer></script>
+    <script src="playground.js?v=2" defer></script>
+    <script src="site.js?v=2" defer></script>
   </head>
   <body id="top">
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="sprite">
       <defs>
+        <g id="i-star"><path d="m12 2 3 6.4 7 .95-5.1 5 1.25 7L12 18l-6.15 3.35 1.25-7-5.1-5 7-.95z" /></g>
+        <g id="i-deploy">
+          <rect x="2" y="4" width="20" height="13" rx="2" />
+          <path d="M8 21h8M12 17v4m-4-11 3 3 5-5" />
+        </g>
+        <g id="i-training"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8" /></g>
+        <g id="i-support">
+          <path d="M4 14v-3a8 8 0 0 1 16 0v6a4 4 0 0 1-4 4h-4" />
+          <rect x="3" y="11" width="4" height="7" rx="2" />
+          <rect x="17" y="11" width="4" height="7" rx="2" />
+        </g>
         <g id="i-external"><path d="M6 18 18 6M7 6h11v11" /></g>
         <g id="i-down"><path d="M5 9l7 7 7-7" /></g>
         <g id="i-next"><path d="M9 5l7 7-7 7" /></g>
@@ -106,6 +117,7 @@
           <a href="#demo" data-en="Playground">在线体验</a>
           <a href="#tour" data-en="Features">功能预览</a>
           <a href="#download" data-en="Download">下载</a>
+          <a href="#services" data-en="Teams">企业服务</a>
           <a
             href="https://github.com/GoJerry/GitLeaf/blob/main/docs/guide.zh-CN.md"
             class="guide"
@@ -121,13 +133,21 @@
             <use href="#i-globe" /></svg
           ><span lang="en">EN</span>
         </button>
-        <a class="gh" aria-label="GitHub" href="https://github.com/GoJerry/GitLeaf" target="_blank" rel="noopener"
+        <a
+          class="gh"
+          aria-label="Star on GitHub"
+          href="https://github.com/GoJerry/GitLeaf"
+          target="_blank"
+          rel="noopener"
           ><svg width="19" height="19" viewBox="0 0 24 24" class="ico" aria-hidden="true">
             <use href="#i-github" /></svg
           ><span>GitHub</span
-          ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
-            <use href="#i-external" /></svg
-        ></a>
+          ><b
+            ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-star" /></svg
+            >Star</b
+          ></a
+        >
         <button type="button" id="mobileMenu" aria-expanded="false" aria-controls="nav" aria-label="菜单 / Menu">
           <svg width="22" height="22" viewBox="0 0 24 24" class="ico" aria-hidden="true">
             <use href="#i-menu" />
@@ -141,11 +161,18 @@
           <img src="images/gitleaf.webp" width="1536" height="1024" fetchpriority="high" alt="" />
         </div>
         <div class="intro">
-          <a class="badge" href="https://github.com/GoJerry/GitLeaf/releases/latest"
-            ><i></i> v1.2.1 <b></b> <span data-en="Release notes">版本更新</span
-            ><svg width="12" height="12" viewBox="0 0 24 24" class="ico" aria-hidden="true">
-              <use href="#i-next" /></svg
-          ></a>
+          <div class="hero-meta">
+            <a class="badge" href="https://github.com/GoJerry/GitLeaf/releases/latest"
+              ><i></i> v1.2.1 <b></b> <span data-en="Release notes">版本更新</span
+              ><svg width="12" height="12" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-next" /></svg
+            ></a>
+            <a href="#video" id="watch" aria-haspopup="dialog"
+              ><svg width="15" height="15" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-play" /></svg
+              ><span data-en="Watch demo">观看演示</span><time datetime="PT27S">0:27</time></a
+            >
+          </div>
           <h1>
             <span data-en="Review changes.">看清每次改动，</span><br /><em data-en="Commit with ease."
               >放心提交。</em
@@ -197,6 +224,46 @@
           </div>
         </div>
       </section>
+
+      <dialog id="video" aria-labelledby="filmTitle">
+        <div class="film-top">
+          <h2 id="filmTitle" data-en="A missing file in a commit">提交时漏了一个文件</h2>
+          <div class="film-lang" role="group" aria-label="视频语言 / Video language">
+            <button type="button" data-film="zh" lang="zh-CN" aria-pressed="true">中文</button>
+            <button type="button" data-film="en" lang="en" aria-pressed="false">English</button>
+          </div>
+          <button id="closeFilm" type="button" aria-label="关闭 / Close" autofocus>
+            <svg width="21" height="21" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-close" />
+            </svg>
+          </button>
+        </div>
+        <video
+          id="player"
+          controls
+          playsinline
+          preload="none"
+          width="1280"
+          height="720"
+          aria-describedby="filmSteps"
+        ></video>
+        <div class="film-bottom">
+          <p id="filmSteps" data-en="Follow a call, commit two files, then undo and stage the missing component.">
+            从差异跳到函数定义，提交两个文件，再撤销并补选漏掉的组件。
+          </p>
+          <a id="saveFilm" href="media/GitLeaf-zh.mp4" download
+            ><svg width="16" height="16" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-download" />
+            </svg>
+            MP4</a
+          >
+          <a id="practice" href="#demo"
+            ><span data-en="Try it yourself">我也试一试</span
+            ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-next" /></svg
+          ></a>
+        </div>
+      </dialog>
       <section class="wrap" id="demo" aria-labelledby="demoTitle">
         <div class="demo-intro">
           <h2 id="demoTitle"><span class="live"></span><span data-en="Interactive demo">在线体验</span></h2>
@@ -233,7 +300,22 @@
             ><button id="undo" type="button" hidden><span data-en="Undo commit">撤销提交</span></button>
           </div>
         </div>
-        <noscript>请打开 JavaScript 进行在线体验。Enable JavaScript to try the demo.</noscript>
+        <div id="starPrompt" hidden>
+          <span data-en="Was this exercise useful? Star GitLeaf to find it again."
+            >这次练习帮到你了吗？给 GitLeaf 点个 Star，方便下次找到它。</span
+          >
+          <a class="star-link" href="https://github.com/GoJerry/GitLeaf" target="_blank" rel="noopener"
+            ><svg width="16" height="16" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-star" /></svg
+            ><span data-en="Star on GitHub">去 GitHub 点 Star</span
+            ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+              <use href="#i-external" /></svg
+          ></a>
+        </div>
+        <noscript
+          >请启用 JavaScript 进行练习。Enable JavaScript for the exercise.
+          <a href="media/GitLeaf-zh.mp4">中文视频</a> · <a href="media/GitLeaf-en.mp4">English video</a>
+        </noscript>
       </section>
       <section class="wrap tour" id="tour">
         <div class="overview">
@@ -456,11 +538,94 @@
           </div>
         </div>
       </section>
+
+      <section class="wrap services" id="services" aria-labelledby="serviceTitle">
+        <div class="service-lead">
+          <p class="eyebrow">GITLEAF <span>/</span> TEAMS</p>
+          <h2 id="serviceTitle" data-en="Support for your team">企业服务</h2>
+          <p
+            data-en="Personal and commercial use is free under MIT. If your team needs help, you can hire the GitLeaf maintainers for deployment, training or support."
+          >
+            GitLeaf 采用 MIT 许可，个人和企业均可免费商用。团队可按需向维护者购买部署、培训和技术支持。
+          </p>
+          <div class="service-actions">
+            <a
+              class="button secondary"
+              href="https://github.com/GoJerry/GitLeaf/issues/new?template=services.yml"
+              target="_blank"
+              rel="noopener"
+              ><span data-en="Ask about services">公开咨询服务</span
+              ><svg width="17" height="17" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-external" /></svg
+            ></a>
+            <a
+              class="inline"
+              href="https://github.com/GoJerry/GitLeaf/blob/main/docs/commercial.md"
+              target="_blank"
+              rel="noopener"
+              ><span data-en="MIT and service terms">许可与服务说明</span
+              ><svg width="14" height="14" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-external" /></svg
+            ></a>
+          </div>
+          <p
+            class="service-notice"
+            data-en="Opens a public GitHub issue. Omit contact details, credentials and private code."
+          >
+            咨询会打开公开的 GitHub Issue。请勿填写联系方式、凭据或内部代码。
+          </p>
+        </div>
+        <div class="service-items">
+          <article>
+            <span class="service-icon"
+              ><svg width="23" height="23" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-deploy" /></svg
+            ></span>
+            <div>
+              <h3 data-en="Deployment assistance">部署协助</h3>
+              <p
+                data-en="Check Git and runtime versions on Windows and Mac, test a pilot installation and document the rollback steps."
+              >
+                核对 Windows 和 Mac 的 Git 与运行时环境，协助试点安装，整理验证和回退步骤。
+              </p>
+            </div>
+          </article>
+          <article>
+            <span class="service-icon"
+              ><svg width="23" height="23" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-training" /></svg
+            ></span>
+            <div>
+              <h3 data-en="Hands-on Git training">团队实训</h3>
+              <p
+                data-en="Practice staging, checking what a push will send and recovering from mistakes in a local training repository."
+              >
+                用本地练习仓库带新人挑选本次提交的改动，核对推送内容，再练习如何恢复误操作。
+              </p>
+            </div>
+          </article>
+          <article>
+            <span class="service-icon"
+              ><svg width="23" height="23" viewBox="0 0 24 24" class="ico" aria-hidden="true">
+                <use href="#i-support" /></svg
+            ></span>
+            <div>
+              <h3 data-en="Technical support">技术支持</h3>
+              <p
+                data-en="Reproduce issues and plan upgrades. Agree on supported versions, fees and response times before work starts."
+              >
+                协助复现问题，评估升级方案。支持版本、服务费用和响应时间由双方事先约定。
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
     </main>
     <footer>
       <div class="wrap">
         <a class="brand" href="#top"><img src="images/leaf.svg" width="25" height="25" alt="" />GitLeaf</a>
-        <a href="https://github.com/GoJerry/GitLeaf/blob/main/LICENSE" data-en="MIT License">MIT 开源许可</a>
+        <a href="#services" data-en="Team services">企业服务</a
+        ><a href="https://github.com/GoJerry/GitLeaf/blob/main/LICENSE" data-en="MIT License">MIT 开源许可</a>
         <a href="https://github.com/GoJerry/GitLeaf/blob/main/docs/commercial.md" data-en="Commercial use"
           >商业集成</a
         >

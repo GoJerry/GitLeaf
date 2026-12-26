@@ -31,7 +31,9 @@ async function check() {
       const name = url.pathname.slice('/GitLeaf/'.length) || 'index.html';
       if (
         url.href.startsWith(root) &&
-        /^(index\.html|(?:site|playground)\.(?:js|css)|images\/[\w-]+\.(?:webp|png|svg))$/.test(name)
+        /^(index\.html|(?:site|playground)\.(?:js|css)|images\/[\w-]+\.(?:webp|png|svg)|media\/GitLeaf-(?:zh|en)\.mp4)$/.test(
+          name
+        )
       )
         return route.fulfill({ path: join(docs, name) });
       errors.push('Unexpected request for ' + url.href);
@@ -45,6 +47,21 @@ async function check() {
     await el('[data-jump="useStats"]').waitFor();
     assert.equal(await attr('html', 'lang'), 'zh-CN');
     assert.equal(await attr('[property="og:image"]', 'content'), root + 'images/social.png');
+    const repository = 'https://github.com/GoJerry/GitLeaf';
+    assert.equal(await attr('#player', 'src'), null);
+    assert.equal(await attr('#services .button', 'href'), repository + '/issues/new?template=services.yml');
+    assert.equal(await el('#services article').count(), 3);
+    assert.equal(await attr('.gh', 'href'), repository);
+    assert.equal(await el('#starPrompt').isVisible(), false);
+    await click('#watch');
+    assert.ok(await el('#video').isVisible());
+    assert.equal(await attr('#player', 'src'), 'media/GitLeaf-zh.mp4');
+    await click('[data-film="en"]');
+    assert.equal(await attr('[data-film="en"]', 'aria-pressed'), 'true');
+    assert.equal(await attr('#player', 'src'), 'media/GitLeaf-en.mp4');
+    assert.equal(await attr('#saveFilm', 'href'), 'media/GitLeaf-en.mp4');
+    await click('#closeFilm');
+    await page.waitForFunction(() => !document.querySelector('#player').hasAttribute('src'));
     const assets = await el('#download a').evaluateAll((nodes) => nodes.map((a) => a.href));
     for (const file of [
       'GitLeaf-Windows-x64.zip',
@@ -86,6 +103,8 @@ async function check() {
     assert.equal(await el('[data-stage]:checked').count(), 2);
     await click('#commit');
     assert.equal(await text('#changedCount'), '2');
+    assert.ok(await el('#starPrompt').isVisible());
+    assert.equal(await attr('#starPrompt a', 'href'), repository);
     await click('#history');
     assert.equal(await text('.entries button span'), message);
     assert.equal(await el('[data-file]').count(), 2);
@@ -102,6 +121,7 @@ async function check() {
     assert.equal(await text('#commitCount'), '1');
     await click('#undo');
     assert.equal(await el('[data-stage]:checked').count(), 4);
+    assert.ok(await el('#starPrompt').isHidden());
     await click('#reset');
     assert.equal(await el('[data-stage]:checked').count(), 1);
     await click('[data-shot="code"]');
@@ -113,7 +133,14 @@ async function check() {
     await click('#lang');
     await page.goto(root);
     assert.equal(await attr('html', 'lang'), 'zh-CN');
-    await page.goto(root + '?lang=en#demo');
+    await page.goto(root + '?lang=en#video');
+    assert.ok(await el('#video').isVisible());
+    assert.equal(await attr('#player', 'src'), 'media/GitLeaf-en.mp4');
+    assert.equal(await el('#player').evaluate((player) => player.paused), true);
+    await click('#practice');
+    await page.waitForURL(root + '?lang=en#demo');
+    assert.ok(await el('#video').isHidden());
+    assert.equal(await text('#serviceTitle'), 'Support for your team');
     assert.equal(await attr('html', 'lang'), 'en');
     for (const width of [1440, 1024, 768, 400, 360, 320]) {
       await page.setViewportSize({ width, height: 800 });
@@ -133,7 +160,10 @@ async function check() {
     assert.equal(await attr('html', 'lang'), 'zh-CN');
     assert.equal(await el('[data-stage="TrendCard"]').isChecked(), true);
     assert.deepEqual(errors, []);
-    console.log(engine + ' passed bilingual site, assets, navigation, staging, undo and responsive checks');
+    console.log(
+      engine +
+        ' passed bilingual site, videos, services, Star prompts, assets, navigation, staging, undo and responsive checks'
+    );
   } finally {
     await browser.close();
   }

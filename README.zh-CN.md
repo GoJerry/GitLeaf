@@ -4,6 +4,7 @@
 <p align="center">
   <a href="https://gojerry.github.io/GitLeaf/?lang=zh">项目官网</a> ·
   <a href="https://gojerry.github.io/GitLeaf/?lang=zh#demo">在线体验</a> ·
+  <a href="#企业服务">企业服务</a> ·
   <a href="https://github.com/GoJerry/GitLeaf/releases/latest">下载桌面版</a> ·
   <a href="docs/guide.zh-CN.md">跟做第一次提交</a> ·
   <a href="README.md">English</a> ·
@@ -17,7 +18,16 @@
 
 GitLeaf 是一个轻量中文 Git 客户端。左侧列出这次改动，右侧对照新旧代码。按块暂存，沿着调用读源码，再回到刚才的差异行。首次打开就有练习项目，提交和推送都能在本机完成。
 
-![练习仓库中的变更列表、双栏差异和暂存区](docs/images/diff.png)
+<p align="center">
+  <a href="https://gojerry.github.io/GitLeaf/?lang=zh#video"><img src="docs/images/demo-zh.png" width="840" alt="观看 27 秒演示，看看提交时漏掉文件后怎么补救"></a>
+</p>
+<p align="center">
+  <a href="https://gojerry.github.io/GitLeaf/?lang=zh#video"><strong>▶ 中文演示 · 27 秒</strong></a> ·
+  <a href="https://gojerry.github.io/GitLeaf/?lang=en#video">English video</a> ·
+  <a href="https://gojerry.github.io/GitLeaf/media/GitLeaf-zh.mp4">直接打开 MP4</a>
+</p>
+
+如果 GitLeaf 帮你读懂了改动，欢迎在 [GitHub 仓库](https://github.com/GoJerry/GitLeaf) 右上角点 **Star**，方便下次找到它。
 
 ## 下载与运行
 
@@ -53,6 +63,8 @@ npm start
 
 ## 日常协作
 
+![练习仓库中的变更列表、双栏差异和暂存区](docs/images/diff.png)
+
 - **审查改动**　按文件查看新增、删除、修改和重命名。支持双栏、单栏、展开全文和分块暂存。
 - **阅读源码**　在工作区、暂存区和历史快照之间切换。轻量定义查找支持跨文件跳转和回退，动态调用或生成代码可能找不到定义或出现多个候选。
 - **团队协作**　获取、快进拉取、推送、合并、变基、解决冲突、拣选、储藏和标签管理。
@@ -61,6 +73,18 @@ npm start
 ## 数据在何处
 
 GitLeaf 复用系统 Git 和浏览器，服务只监听 `127.0.0.1`。无需注册 GitLeaf 账号，无使用统计。获取、拉取和推送等操作会使用现有 Git 凭据连接相应远端。只打开可信仓库，Git 钩子和过滤器可以用你的权限运行。详见[安全说明](SECURITY.md)。
+
+## 企业服务
+
+个人和企业都可以按 [MIT 许可](LICENSE)免费商用 GitLeaf。需要我们协助落地时，可以单独购买以下服务。
+
+- **部署协助**　核对 Windows 和 macOS 环境，试点安装，整理验证与回退步骤。
+- **团队实训**　用本地练习仓库演练按块暂存、推送前检查和撤销误提交。
+- **技术支持**　复现问题，评估版本升级，事先约定支持范围、费用和响应时间。
+
+[了解服务与分发要求](docs/commercial.md) · [公开咨询企业服务](https://github.com/GoJerry/GitLeaf/issues/new?template=services.yml)
+
+咨询内容会公开显示。请使用虚构示例，避免填写联系方式、凭据和内部代码。
 
 ## 商用与参与
 

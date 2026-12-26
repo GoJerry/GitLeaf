@@ -266,6 +266,7 @@
     $('changes').setAttribute('aria-pressed', String(!state.log));
     $('history').setAttribute('aria-pressed', String(state.log));
     $('undo').hidden = !state.commits.length;
+    $('starPrompt').hidden = !state.commits.length;
     $('sim').innerHTML = state.log ? historyView() : changes();
     if (!state.log) {
       $('message').value = state.draft;

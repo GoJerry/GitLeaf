@@ -4,6 +4,22 @@ GitLeaf 采用 [MIT 许可](../LICENSE)。个人和企业可以在内部使用�
 
 GitLeaf is available under the [MIT license](../LICENSE). Individuals and companies can use, modify, integrate and sell copies, and offer paid deployment, training or support. Other recipients have the same rights. This repository does not include a support contract.
 
+## 官方付费服务 · Optional paid services
+
+是否购买服务不影响 MIT 许可授予的商用、修改和分发权利。我们会在开始工作前与团队约定交付内容、支持版本、响应时间和费用。
+
+Buying services is optional. Your MIT rights stay the same. We agree on deliverables, supported versions, response times and fees before starting work.
+
+| 服务 · Service | Example deliverables | 交付示例 |
+| --- | --- | --- |
+| 部署协助 · Deployment | Pilot on Windows or macOS, installation checks and rollback steps | Windows 或 macOS 试点安装、验收清单和回退步骤 |
+| 团队实训 · Training | A guided review, push and recovery exercise in a local repository | 在本地练习仓库演练审查、推送与恢复 |
+| 技术支持 · Technical support | Reproduction steps using sample data and an upgrade plan | 使用示例数据复现问题，制定升级方案 |
+
+[公开咨询企业服务 · Ask about team services](https://github.com/GoJerry/GitLeaf/issues/new?template=services.yml)
+
+GitHub Issues are public. Use a fictional scenario without contact details, credentials, private code or customer data. 咨询内容公开可见，请用虚构示例描述需求，不要填写联系方式、凭据、内部代码或客户资料。
+
 ## 分发清单 · Distribution checklist
 
 | Component | What to include | 分发时保留 |
