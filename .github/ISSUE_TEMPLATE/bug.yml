@@ -1,0 +1,46 @@
+name: Bug report · 问题反馈
+description: Reproduce a problem in a practice project. 请隐藏私有信息。
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "Security issues? See [SECURITY.md](https://github.com/GoJerry/GitLeaf/blob/main/SECURITY.md). 请勿粘贴令牌、私有项目、真实路径或未脱敏日志。"
+  - type: input
+    id: version
+    attributes:
+      label: GitLeaf / Git version · 版本
+      description: See Settings or the bottom status bar. 在设置或底部状态栏查看。
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform · 系统
+      options:
+        - Windows
+        - macOS Apple Silicon
+        - macOS Intel
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package · 安装方式
+      options:
+        - Portable with Node.js · 完整版
+        - Lightweight · 轻量版
+        - From source · 源码
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps · 复现步骤
+      description: Try the built-in practice repository first. 请优先尝试在内置练习仓库复现。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result · 预期和实际结果
+    validations:
+      required: true

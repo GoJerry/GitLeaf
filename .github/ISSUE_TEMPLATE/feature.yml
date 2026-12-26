@@ -1,0 +1,17 @@
+name: Feature or lesson · 功能或教程建议
+description: Suggest a Git workflow or a lesson. 描述你想完成的操作。
+title: "[Idea] "
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: What are you trying to do? · 你想完成什么操作？
+      description: Please use an example with no private information. 请使用不涉及隐私的例子。
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would be easier? · 哪一步可以更简单？
+    validations:
+      required: true

@@ -1,2 +1,65 @@
-# GitLeaf
-A lightweight Git GUI for Windows and macOS. Review side-by-side diffs, jump to definitions and learn Git in a real practice repo. 轻量中文 Git 客户端，内置实战练习。
+<p align="center"><img src="public/leaf.svg" width="72" height="72" alt="GitLeaf"></p>
+<h1 align="center">GitLeaf</h1>
+<p align="center"><strong>Learn Git in a real practice repo. Follow a diff all the way to a function definition.</strong></p>
+<p align="center">
+  <a href="https://github.com/GoJerry/GitLeaf/releases/latest">Download</a> ·
+  <a href="docs/guide.en.md">Make your first commit</a> ·
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+<p align="center">
+  <a href="https://github.com/GoJerry/GitLeaf/actions/workflows/ci.yml"><img src="https://github.com/GoJerry/GitLeaf/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and test"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3463ed" alt="MIT"></a>
+  <img src="https://img.shields.io/badge/Windows%20%7C%20macOS-24292f" alt="Windows and macOS">
+</p>
+
+GitLeaf is a lightweight Git GUI for Windows and macOS. Stage one hunk, follow a call across files and return to the exact diff you were reviewing. The first launch gives you a real repository and a local remote to practice on. **The UI is in Simplified Chinese.** The [English guide](docs/guide.en.md) maps the controls to English.
+
+![Practice project with grouped changes, a split diff and staged files](docs/images/diff.png)
+
+## Get GitLeaf
+
+Install [Git 2.38+](https://git-scm.com/downloads) first. **Choose the portable package** to get Node.js included, or use the small launcher with your existing [Node.js 22+](https://nodejs.org/).
+
+| System | Portable · Node.js included | Lightweight · system Node.js |
+| --- | --- | --- |
+| Windows x64 | [Windows ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-Windows-x64.zip) | [GitLeaf.exe](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf.exe) |
+| macOS · Apple Silicon | [Mac ARM64 ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-arm64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip) |
+| macOS · Intel | [Mac x64 ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-x64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip) |
+
+Extract the entire ZIP. On Windows keep the `runtime` folder next to `GitLeaf.exe`. On Mac open `GitLeaf.app`. Windows builds are unsigned. Mac builds are ad hoc signed and have no Apple notarization. Your OS may warn or block launch. Check the [SHA-256 sums](https://github.com/GoJerry/GitLeaf/releases/latest/download/SHA256SUMS.txt) or review and run the source locally.
+
+### Run from source
+
+With Git and Node.js 22+ installed, there are no npm packages to install.
+
+```sh
+git clone https://github.com/GoJerry/GitLeaf.git
+cd GitLeaf
+npm start
+```
+
+## A two-minute code review
+
+1. Open `Dashboard.tsx` in the built-in `aurora-web` repository. Click **查看源码** to open the full file.
+2. Ctrl-click `useStats` (⌘-click on Mac), then `getStats`. Use Alt+← (⌥+← on Mac) twice to find your way back.
+3. Return to **工作区**. Two files are already staged. Review them, type a message and choose **提交**. Open **提交历史** to see the new local commit.
+
+![File tree, full source and function outline in GitLeaf](docs/images/code.png)
+
+## Daily work
+
+- **Review** changes by file, expand unchanged lines, switch to a unified diff and stage individual hunks.
+- **Trace** a change through the working tree, index or a historical snapshot. Definition lookup uses lightweight heuristics. Dynamic calls and generated code may have no result or several candidates.
+- **Collaborate** with fetch, fast-forward pull, push, merge, rebase, conflict resolution, cherry-pick, stash and tags.
+- **Recover** with revert, reset and backup branches. Open the learning center with F1 for ten guided lessons, diagrams, quizzes and Git equivalents.
+
+## Local by design
+
+GitLeaf uses your system Git and browser. The server listens on `127.0.0.1`. There is no GitLeaf account, telemetry or bundled browser. Git network operations use the configured remote and your existing credentials. Only open trusted repositories. Hooks and filters run with your permissions. Read the [security notes](SECURITY.md) before working with sensitive projects.
+
+## License and community
+
+[MIT](LICENSE) permits commercial use, modification and redistribution with the required notices. [Lucide icons](LICENSE-lucide) and the Node.js runtime in portable packages retain their own license notices. See [commercial use](docs/commercial.md) for distribution details.
+
+[Report a problem or suggest a lesson](https://github.com/GoJerry/GitLeaf/issues/new/choose) · [Build and contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)

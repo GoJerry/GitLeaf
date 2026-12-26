@@ -1,0 +1,107 @@
+name: Build and test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            node: '22'
+          - os: windows-2025
+            node: '24.24.0'
+          - os: macos-15
+            node: '24.24.0'
+          - os: macos-15-intel
+            node: '24.24.0'
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Check version, syntax and local server
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          fi
+          git --version
+          for file in public/*.js server/*.mjs scripts/*.mjs; do node --check "$file"; done
+          npm run check
+      - run: npm test
+      - name: Build and check both Windows packages
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          .\windows\build.ps1 -BundleNode
+          $env:GITLEAF_HOME = Join-Path $env:RUNNER_TEMP 'GitLeaf data'
+          $testDir = Join-Path $env:RUNNER_TEMP 'GitLeaf archive'
+          Expand-Archive -LiteralPath .\release\GitLeaf-Windows-x64.zip -DestinationPath $testDir
+          foreach ($file in @('.\release\GitLeaf.exe', (Join-Path $testDir 'GitLeaf\GitLeaf.exe'))) {
+            $app = Start-Process -FilePath $file -ArgumentList '--check' -Wait -WindowStyle Hidden -PassThru
+            if ($app.ExitCode) { throw "$file failed self-check ($($app.ExitCode))" }
+          }
+      - name: Build and check the universal macOS launcher
+        if: runner.os == 'macOS'
+        run: bash macos/build.sh
+      - name: Bundle Node.js and check the native macOS archive
+        if: runner.os == 'macOS'
+        run: bash macos/build.sh --bundle-node
+      - name: Upload verified distribution files
+        if: runner.os != 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: builds-${{ matrix.os }}
+          path: |
+            release/GitLeaf.exe
+            release/GitLeaf-Windows-x64.zip
+            release/GitLeaf-macOS-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}.zip
+            release/GitLeaf-macOS-${{ runner.arch == 'ARM64' && 'universal' || 'skip' }}.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: builds-*
+          path: dist
+          merge-multiple: true
+      - name: Publish only complete, verified packages
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=(GitLeaf.exe GitLeaf-Windows-x64.zip GitLeaf-macOS-universal.zip GitLeaf-macOS-arm64.zip GitLeaf-macOS-x64.zip)
+          for file in "${files[@]}"; do test -s "$file"; done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "GitLeaf $GITHUB_REF_NAME" \
+            --notes-file ../docs/release.md "${files[@]}" SHA256SUMS.txt

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="session" content="__SESSION__" />
+    <title>GitLeaf · Git 工作台</title>
+    <link rel="icon" href="/leaf.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/work.css" />
+    <link rel="stylesheet" href="/diff.css" />
+    <link rel="stylesheet" href="/code.css" />
+    <link rel="stylesheet" href="/learn.css" />
+  </head>
+  <body>
+    <header id="bar"></header>
+    <nav id="nav"></nav>
+    <div id="banner" hidden></div>
+    <main id="main">
+      <div class="empty"><img width="46" src="/leaf.svg" alt="" />正在准备 GitLeaf…</div>
+    </main>
+    <footer id="foot"></footer>
+    <div id="menu" hidden></div>
+    <dialog id="dialog" aria-labelledby="dlg-title"></dialog>
+    <div id="toast" role="status" hidden></div>
+    <div id="busy" role="status" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "gitleaf",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Local Git GUI with side-by-side diffs, code navigation and a hands-on practice repository.",
+  "license": "MIT",
+  "repository": "github:GoJerry/GitLeaf",
+  "homepage": "https://github.com/GoJerry/GitLeaf",
+  "bugs": "https://github.com/GoJerry/GitLeaf/issues",
+  "type": "module",
+  "scripts": {
+    "start": "node server/main.mjs --open",
+    "dev": "node server/main.mjs",
+    "test": "node --test --test-concurrency=2",
+    "check": "node server/main.mjs --check"
+  },
+  "engines": {"node": ">=22"}
+}

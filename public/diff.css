@@ -1,0 +1,288 @@
+/* One scrollable column per side. When wrapping, both columns share subgrid
+   tracks so each pair grows to the height of the longer wrapped line. */
+.diff-view {
+  --diff-rule: #dde3ec;
+  --diff-font: 'Cascadia Code', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+  --diff-height: 24px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  color: #293448;
+  background: #fff;
+  text-align: left;
+}
+.diff-view *,
+.diff-view {
+  box-sizing: border-box;
+}
+.diff-view.diff-unified {
+  grid-template-columns: minmax(0, 1fr);
+}
+.diff-view::selection,
+.diff-view *::selection {
+  color: #142849;
+  background: #c5dcff;
+}
+.diff-view .diff-pane {
+  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 7px 0 18px;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+.diff-view.diff-wide .diff-pane {
+  overflow-x: scroll;
+}
+.diff-view .diff-pane + .diff-pane {
+  border-left: 1px solid var(--diff-rule);
+}
+.diff-view .diff-lines {
+  width: max-content;
+  min-width: 100%;
+}
+.diff-view .diff-pane:focus-visible,
+.diff-view:focus-visible {
+  outline: 1px solid #99b9ec;
+  outline-offset: -1px;
+}
+@supports selector(::-webkit-scrollbar) {
+  .diff-view,
+  .diff-view .diff-pane {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+}
+.diff-view::-webkit-scrollbar,
+.diff-view .diff-pane::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.diff-view:not(.diff-unified) .diff-pane:first-child::-webkit-scrollbar:vertical {
+  width: 0;
+}
+.diff-view::-webkit-scrollbar-corner,
+.diff-view .diff-pane::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.diff-view::-webkit-scrollbar-thumb,
+.diff-view .diff-pane::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #c8d1df;
+  background-clip: padding-box;
+}
+.diff-view::-webkit-scrollbar-thumb:hover,
+.diff-view .diff-pane::-webkit-scrollbar-thumb:hover {
+  background-color: #a2b1c6;
+}
+
+.diff-view .diff-row {
+  --row: #fff;
+  --number: #96a1b3;
+  --gutter: var(--row);
+  --sign: var(--number);
+  display: flex;
+  min-width: 0;
+  min-height: var(--diff-height);
+  align-items: stretch;
+  font: 400 var(--code-size, 14px) / var(--diff-height) var(--diff-font);
+  font-variant-ligatures: none;
+  background-color: var(--row);
+  user-select: text;
+}
+.diff-view .diff-add {
+  --row: #e4f8ed;
+  --gutter: #d5f4e3;
+  --number: #498368;
+  --sign: #158051;
+  --patch: #b6ebcd;
+}
+.diff-view .diff-del {
+  --row: #ffebeb;
+  --gutter: #ffdddd;
+  --number: #a9686e;
+  --sign: #c83d4a;
+  --patch: #ffc8cc;
+}
+.diff-view .diff-gap {
+  background: repeating-linear-gradient(135deg, #f8f9fc 0 4px, #e9edf3 4px 5px);
+  user-select: none;
+}
+.diff-view .diff-space {
+  pointer-events: none;
+  user-select: none;
+}
+.diff-view .diff-gutter {
+  flex: 0 0 auto;
+  display: flex;
+  position: sticky;
+  left: 0;
+  align-items: flex-start;
+  padding-left: 7px;
+  background-color: var(--gutter);
+  color: var(--number);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset -1px 0 #6380a21a;
+  user-select: none;
+}
+.diff-view .diff-num {
+  min-width: calc(var(--diff-digits) + 10px);
+  text-align: right;
+}
+.diff-view .diff-num + .diff-num {
+  min-width: calc(var(--diff-digits) + 18px);
+}
+.diff-view .diff-sign {
+  width: 23px;
+  text-align: center;
+  color: var(--sign);
+  font-size: 13px;
+}
+.diff-view .diff-row[data-block] .diff-gutter {
+  cursor: pointer;
+}
+.diff-view .diff-row[data-block] .diff-gutter:hover {
+  box-shadow: inset 2px 0 #9bb7ee;
+}
+.diff-view .diff-current .diff-gutter {
+  box-shadow:
+    inset 2px 0 #5481f0,
+    inset -1px 0 #6380a21a;
+}
+.diff-view .diff-source {
+  display: block;
+  min-width: 0;
+  padding: 0 11px;
+  white-space: pre;
+  tab-size: 4;
+}
+.diff-view .diff-patch {
+  color: inherit;
+  background: var(--patch);
+  border-radius: 2px;
+}
+.diff-view .diff-eof {
+  margin-left: 8px;
+  color: #a77a29;
+  font-size: 12px;
+  text-decoration: line-through;
+  cursor: help;
+  user-select: none;
+}
+.diff-modifier .diff-source .diff-id:hover {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--blue, #3465eb);
+}
+.diff-source .diff-kw {
+  color: #8941bd;
+}
+.diff-source .diff-string {
+  color: #087554;
+}
+.diff-source .diff-literal {
+  color: #b45316;
+}
+.diff-source .diff-call {
+  color: #205fbe;
+}
+.diff-source .diff-type {
+  color: #9a4a1e;
+}
+.diff-source .diff-key {
+  color: #8c4b15;
+}
+.diff-source .diff-tag {
+  color: #185eb3;
+}
+.diff-source .diff-comment {
+  color: #7a899b;
+  font-style: italic;
+}
+
+.diff-view.diff-wrap {
+  overflow: auto;
+  grid-template-rows: repeat(var(--diff-rows, 1), max-content);
+  align-content: start;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+.diff-view.diff-wrap:has(.diff-empty) {
+  align-content: center;
+}
+.diff-view.diff-wrap .diff-pane {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  overflow: visible;
+}
+.diff-view.diff-wrap .diff-lines {
+  display: contents;
+}
+.diff-view.diff-wrap .diff-gutter {
+  position: static;
+}
+.diff-view.diff-wrap .diff-source {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diff-view button.diff-more {
+  display: flex;
+  width: 100%;
+  height: 29px;
+  min-height: 29px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 10px;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 400;
+  border: 0;
+  border-radius: 0;
+  color: #526f97;
+  background: #f1f6fc;
+  cursor: pointer;
+}
+.diff-view button.diff-more::before {
+  display: inline-block;
+  width: calc(var(--diff-digits) + 28px);
+  content: '↕';
+  text-align: center;
+  font: 15px/1 var(--diff-font);
+}
+.diff-view button.diff-more:hover {
+  color: #234d9d;
+  background: #e2edfd;
+}
+.diff-view .diff-empty {
+  grid-column: 1 / -1;
+  align-self: center;
+  justify-self: center;
+  max-width: 440px;
+  padding: 24px;
+  color: #738299;
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: center;
+}
+@media (max-width: 1000px) {
+  .diff-view .diff-gutter {
+    padding-left: 0;
+  }
+  .diff-view .diff-sign {
+    width: 17px;
+  }
+  .diff-view .diff-source {
+    padding-inline: 7px;
+  }
+}

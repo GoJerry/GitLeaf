@@ -1,0 +1,65 @@
+<p align="center"><img src="public/leaf.svg" width="72" height="72" alt="GitLeaf"></p>
+<h1 align="center">GitLeaf</h1>
+<p align="center"><strong>在真实仓库里学 Git，从一行差异追到函数定义。</strong></p>
+<p align="center">
+  <a href="https://github.com/GoJerry/GitLeaf/releases/latest">下载桌面版</a> ·
+  <a href="docs/guide.zh-CN.md">跟做第一次提交</a> ·
+  <a href="README.md">English</a> ·
+  <a href="CONTRIBUTING.md">参与开发</a>
+</p>
+<p align="center">
+  <a href="https://github.com/GoJerry/GitLeaf/actions/workflows/ci.yml"><img src="https://github.com/GoJerry/GitLeaf/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and test"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3463ed" alt="MIT"></a>
+  <img src="https://img.shields.io/badge/Windows%20%7C%20macOS-24292f" alt="Windows and macOS">
+</p>
+
+GitLeaf 是一个轻量中文 Git 客户端。左侧列出这次改动，右侧对照新旧代码。按块暂存，沿着调用读源码，再回到刚才的差异行。首次打开就有练习项目，提交和推送都能在本机完成。
+
+![练习仓库中的变更列表、双栏差异和暂存区](docs/images/diff.png)
+
+## 下载与运行
+
+所有版本都需要 [Git 2.38 或更新版本](https://git-scm.com/downloads)。**第一次用建议选完整版**，已内置 Node.js。已有 [Node.js 22+](https://nodejs.org/) 的电脑可以选轻量版。
+
+| 系统 | 完整版 · 内置 Node.js | 轻量版 · 使用系统 Node.js |
+| --- | --- | --- |
+| Windows x64 | [Windows ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-Windows-x64.zip) | [GitLeaf.exe](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf.exe) |
+| macOS · Apple Silicon | [Mac ARM64 ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-arm64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip) |
+| macOS · Intel | [Mac x64 ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-x64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip) |
+
+完整解压 ZIP。Windows 双击 `GitLeaf.exe`，请保留旁边的 `runtime` 目录。Mac 打开 `GitLeaf.app`。Windows 版未签名，macOS 版使用临时签名，尚未经过 Apple 公证。系统可能提示或阻止启动，可核对 [SHA-256 校验值](https://github.com/GoJerry/GitLeaf/releases/latest/download/SHA256SUMS.txt)，或审阅源码后在本机运行。
+
+### 从源码启动
+
+需要 Git 和 Node.js 22+，无需安装 npm 依赖。
+
+```sh
+git clone https://github.com/GoJerry/GitLeaf.git
+cd GitLeaf
+npm start
+```
+
+## 两分钟试一次代码审查
+
+1. 打开练习项目 `aurora-web` 中的 `Dashboard.tsx`，点「查看源码」。
+2. 按住 Ctrl（Mac 用 ⌘）依次单击 `useStats`、`getStats`，沿调用找到请求实现。按两次 Alt+←（Mac 用 ⌥+←）回到出发点。
+3. 回到「工作区」。练习项目已有两个文件暂存，核对内容后填写说明并点「提交」。打开「提交历史」，查看刚创建的本地记录。
+
+![全部文件、函数大纲与源码跳转](docs/images/code.png)
+
+## 日常协作
+
+- **审查改动**　按文件查看新增、删除、修改和重命名。支持双栏、单栏、展开全文和分块暂存。
+- **阅读源码**　在工作区、暂存区和历史快照之间切换。轻量定义查找支持跨文件跳转和回退，动态调用或生成代码可能找不到定义或出现多个候选。
+- **团队协作**　获取、快进拉取、推送、合并、变基、解决冲突、拣选、储藏和标签管理。
+- **撤销与学习**　使用撤销提交、重置和备份分支处理回退。按 F1 打开 10 节互动课，每节包含图解、测验和对应的 Git 命令。
+
+## 数据在何处
+
+GitLeaf 复用系统 Git 和浏览器，服务只监听 `127.0.0.1`。无需注册 GitLeaf 账号，无使用统计。获取、拉取和推送等操作会使用现有 Git 凭据连接相应远端。只打开可信仓库，Git 钩子和过滤器可以用你的权限运行。详见[安全说明](SECURITY.md)。
+
+## 商用与参与
+
+[MIT 许可](LICENSE)允许商业使用、修改和分发，需保留版权和许可声明。图标使用 [Lucide 许可](LICENSE-lucide)，完整版中的 Node.js 保留独立许可。详见[商业集成说明](docs/commercial.md)。
+
+[问题反馈和需求建议](https://github.com/GoJerry/GitLeaf/issues/new/choose) · [参与开发](CONTRIBUTING.md) · [版本记录](CHANGELOG.md)

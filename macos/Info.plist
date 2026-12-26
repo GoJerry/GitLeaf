@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+  <key>CFBundleDisplayName</key><string>GitLeaf</string>
+  <key>CFBundleName</key><string>GitLeaf</string>
+  <key>CFBundleExecutable</key><string>GitLeaf</string>
+  <key>CFBundleIconFile</key><string>GitLeaf.icns</string>
+  <key>CFBundleIdentifier</key><string>io.github.gojerry.GitLeaf</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>__VERSION__</string>
+  <key>CFBundleVersion</key><string>__VERSION__</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSDesktopFolderUsageDescription</key><string>读取和操作你导入的桌面 Git 项目。</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>读取和操作你从文稿文件夹导入的 Git 项目。</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>读取和操作你从下载文件夹导入的 Git 项目。</string>
+</dict>
+</plist>
