@@ -28,6 +28,9 @@ async function check() {
     page.on('pageerror', (err) => errors.push(err.message));
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url());
+      // WebKit on macOS resolves native player resources through local blob URLs.
+      if (engine === 'webkit' && url.protocol === 'blob:' && url.origin === new URL(root).origin)
+        return route.continue();
       const name = url.pathname.slice('/GitLeaf/'.length) || 'index.html';
       if (
         url.href.startsWith(root) &&
