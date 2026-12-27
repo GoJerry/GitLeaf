@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 · Native desktop windows
+
+- Windows uses WinForms with WebView2. macOS uses AppKit with WKWebView.
+- Replace the local HTTP listener, session token, browser launch, keepalive and idle timeout with private standard streams and window-owned lifetime.
+- Keep the previous project directory, practice history and preferences. Terminal launch remains an explicit menu action.
+- Add native rendering checks for each platform and tests for pipe framing, command validation and shutdown.
+
 ## 1.2.1 · First desktop release
 
 - Fixed collapsed dialog forms on WebKit. Added browser checks for settings, lessons, push targets and cross-file navigation.

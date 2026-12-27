@@ -49,7 +49,7 @@ function chrome() {
   document.title = (S.project?.name ? S.project.name + ' · ' : '') + 'GitLeaf';
   const branch = S.branch + (s && !s.branch ? ' ' + short(s.head) : '');
   $('#bar').innerHTML =
-    `<div class="brand"><img src="/leaf.svg" alt=""><span>GitLeaf</span></div><i class="sep"></i>
+    `<div class="brand"><img src="./leaf.svg" alt=""><span>GitLeaf</span></div><i class="sep"></i>
     ${btn('projects', `<span class="ell">${esc(S.project?.name || '选择项目')}</span>${caret}`, 'folder-closed', S.project?.root || '管理项目', 'project')}
     ${s ? btn('quick-branches', `<span class="ell">${esc(branch)}</span>${caret}`, 'git-branch', '切换或创建分支', 'branch') : ''}
     <i class="grow"></i>
@@ -476,7 +476,6 @@ window.addEventListener(
     await refresh();
   })
 );
-setInterval(() => api('ping').catch(() => {}), 45000);
 guard(async () => {
   try {
     await library('boot', {});

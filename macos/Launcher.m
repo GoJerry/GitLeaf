@@ -1,6 +1,7 @@
 #import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
 #include <stdio.h>
+#import "Desktop.h"
 
 // A Finder launch does not run the user's shell profile. Never execute shell
 // startup files or search the current repository for command names.
@@ -93,11 +94,15 @@ static int fail(BOOL check, NSString *message, NSString *download) {
 
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
+        BOOL smoke = [NSProcessInfo.processInfo.arguments containsObject:@"--smoke"];
         BOOL check = [NSProcessInfo.processInfo.arguments containsObject:@"--check"];
         NSURL *app = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"app" isDirectory:YES];
-        NSURL *entry = [app URLByAppendingPathComponent:@"server/main.mjs"];
-        if (!app || ![entry checkResourceIsReachableAndReturnError:NULL]) {
-            return fail(check, @"应用文件不完整。请重新解压下载的 ZIP，并保留完整的 GitLeaf.app。", nil);
+        NSURL *entry = [app URLByAppendingPathComponent:@"server/desktop.mjs"];
+        NSURL *assets = [app URLByAppendingPathComponent:@"public" isDirectory:YES];
+        if (!app || ![entry checkResourceIsReachableAndReturnError:NULL] ||
+            ![[assets URLByAppendingPathComponent:@"index.html"] checkResourceIsReachableAndReturnError:NULL] ||
+            ![[assets URLByAppendingPathComponent:@"desktop.js"] checkResourceIsReachableAndReturnError:NULL]) {
+            return fail(check || smoke, @"应用文件不完整。请重新解压下载的 ZIP，并保留完整的 GitLeaf.app。", nil);
         }
         NSMutableDictionary *env = [NSProcessInfo.processInfo.environment mutableCopy];
         NSArray *dirs = searchDirectories(env);
@@ -109,45 +114,36 @@ int main(int argc, const char *argv[]) {
         NSString *node = locate(@"node", dirs, env);
         if (!node) {
             if (bundled) {
-                return fail(check, @"无法启动内置的 Node.js。请确认 macOS 版本与芯片类型符合要求，并重新解压完整应用。", nil);
+                return fail(check || smoke, @"无法启动内置的 Node.js。请确认 macOS 版本与芯片类型符合要求，并重新解压完整应用。", nil);
             }
-            return fail(check, @"需要 Node.js 22 或更高版本。请安装受支持的版本后重新打开 GitLeaf。"
+            return fail(check || smoke, @"需要 Node.js 22 或更高版本。请安装受支持的版本后重新打开 GitLeaf。"
                                @"\n\n使用自定义安装位置时，可在终端设置 GITLEAF_NODE 为 node 的完整路径。",
                         @"https://nodejs.org/zh-cn/download");
         }
         NSString *git = locate(@"git", dirs, env);
         if (!git) {
-            return fail(check, @"需要 Git 2.38 或更高版本。可在终端运行 xcode-select --install 安装命令行工具，"
+            return fail(check || smoke, @"需要 Git 2.38 或更高版本。可在终端运行 xcode-select --install 安装命令行工具，"
                                @"或单独安装 Git。安装完成后重新打开 GitLeaf。"
                                @"\n\n使用自定义安装位置时，可设置 GITLEAF_GIT 为 git 的完整路径。",
                         @"https://git-scm.com/download/mac");
         }
+        [env removeObjectForKey:@"NODE_OPTIONS"];
+        [env removeObjectForKey:@"NODE_PATH"];
         env[@"GITLEAF_GIT"] = git;
         env[@"PATH"] = [@[node.stringByDeletingLastPathComponent, git.stringByDeletingLastPathComponent,
                          env[@"PATH"]] componentsJoinedByString:@":"];
         NSTask *task = [NSTask new];
         task.executableURL = [NSURL fileURLWithPath:node];
         task.currentDirectoryURL = app;
-        task.arguments = @[@"server/main.mjs", check ? @"--check" : @"--open"];
+        task.arguments = check ? @[@"server/desktop.mjs", @"--check"] : @[@"server/desktop.mjs"];
         task.environment = env;
-        task.standardInput = [NSFileHandle fileHandleWithNullDevice];
-        if (!check) {
-            task.standardOutput = [NSFileHandle fileHandleWithNullDevice];
-            task.standardError = [NSFileHandle fileHandleWithNullDevice];
-        }
-        NSError *error = nil;
-        if (![task launchAndReturnError:&error]) return fail(check, error.localizedDescription, nil);
         if (check) {
+            task.standardInput = [NSFileHandle fileHandleWithNullDevice];
+            NSError *error = nil;
+            if (![task launchAndReturnError:&error]) return fail(YES, error.localizedDescription, nil);
             [task waitUntilExit];
             return task.terminationStatus;
         }
-        // The server owns its idle timeout. Leave the launcher out of memory
-        // once startup succeeds so another Finder launch can reopen the page.
-        for (int i = 0; i < 20 && [task isRunning]; i++) [NSThread sleepForTimeInterval:0.05];
-        if (![task isRunning] && task.terminationStatus != 0) {
-            return fail(NO, @"本地服务未能启动。请检查默认浏览器与目录权限，或在终端运行 "
-                            @"GitLeaf.app/Contents/MacOS/GitLeaf --check 查看原因。", nil);
-        }
-        return 0;
+        return runDesktop(task, assets, smoke);
     }
 }

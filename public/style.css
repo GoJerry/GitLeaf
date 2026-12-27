@@ -444,6 +444,7 @@ h3 {
   height: 7px;
   border-radius: 50%;
 }
+#engine-error,
 #banner {
   gap: 10px;
   font-size: 13px;

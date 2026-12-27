@@ -27,10 +27,10 @@ Start from a clean clone with Node.js 22+ and Git 2.38+. There are no npm depend
 ```sh
 npm run check
 npm test
-npm run dev
+npm start
 ```
 
-Open the loopback URL printed by the server. For an independent practice profile set `GITLEAF_HOME` to a new absolute directory and `GITLEAF_PORT` to `0` before starting. Tests create their own disposable Git repositories.
+`npm start` builds and launches a desktop window on Windows x64 or macOS. Use `npm run build` to build only. For an independent practice profile set `GITLEAF_HOME` to a new absolute directory. Automated checks create disposable repositories. Linux supports the Git engine tests. The desktop app does not run a web server.
 
 ### Optional browser checks
 
@@ -49,11 +49,11 @@ With Chrome installed, run `node tests/ui/check.cjs chrome` for the app and `nod
 
 | Directory | Responsibility |
 | --- | --- |
-| `server/` | Git process wrapper, repository boundaries, operations, diff and symbol lookup |
+| `server/` | Private stdio worker, command dispatch, Git process wrapper, repository boundaries, operations, diff and symbol lookup |
 | `public/` | Browser UI, split diff, source reader and lessons |
 | `docs/` | Bilingual website, interactive demo and guides |
 | `tests/` | Node test runner and real Git fixtures |
-| `windows/`, `macos/` | Native launchers, icons, package verification |
+| `windows/`, `macos/` | Native windows, message bridges, icons, package verification |
 | `scripts/` | Bundling a tested Node distribution with its notices |
 
 ### A good first pull request
@@ -66,7 +66,7 @@ With Chrome installed, run `node tests/ui/check.cjs chrome` for the app and `nod
 
 ### Desktop builds
 
-On Windows use .NET Framework 4.8 and Windows PowerShell. On macOS use the Xcode Command Line Tools. Use an official Node.js distribution for portable builds.
+On Windows x64 use .NET Framework 4.8, Windows PowerShell and the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The build verifies a pinned WebView2 SDK from NuGet and caches it under `node_modules/.webview2`. On macOS use the Xcode Command Line Tools. Use an official Node.js distribution for portable builds.
 
 ```powershell
 powershell.exe -NoProfile -File .\windows\build.ps1 -BundleNode

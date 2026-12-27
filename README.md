@@ -31,7 +31,7 @@ If GitLeaf helped you review a change, click **Star** at the top of the [GitHub 
 
 ## Get GitLeaf
 
-Install [Git 2.38+](https://git-scm.com/downloads) first. **Choose the portable package** to get Node.js included, or use the small launcher with your existing [Node.js 22+](https://nodejs.org/).
+Install [Git 2.38+](https://git-scm.com/downloads) first. **Choose the portable package** to get Node.js included, or use the lightweight app with your existing [Node.js 22+](https://nodejs.org/).
 
 | System | Portable · Node.js included | Lightweight · system Node.js |
 | --- | --- | --- |
@@ -41,9 +41,9 @@ Install [Git 2.38+](https://git-scm.com/downloads) first. **Choose the portable 
 
 Extract the entire ZIP. On Windows keep the `runtime` folder next to `GitLeaf.exe`. On Mac open `GitLeaf.app`. Windows builds are unsigned. Mac builds are ad hoc signed and have no Apple notarization. Your OS may warn or block launch. Check the [SHA-256 sums](https://github.com/GoJerry/GitLeaf/releases/latest/download/SHA256SUMS.txt) or review and run the source locally.
 
-### Run from source
+### Build the native desktop app from source
 
-With Git and Node.js 22+ installed, there are no npm packages to install.
+The 1.3 source opens a dedicated window. If your download is still v1.2.1, it uses a browser and a local HTTP process. For the native build install Git, Node.js 22+ and the platform tools listed in [Contributing](CONTRIBUTING.md). No npm dependencies are required.
 
 ```sh
 git clone https://github.com/GoJerry/GitLeaf.git
@@ -72,7 +72,7 @@ npm start
 
 ## Local by design
 
-GitLeaf uses your system Git and browser. The server listens on `127.0.0.1`. There is no GitLeaf account, telemetry or bundled browser. Git network operations use the configured remote and your existing credentials. Only open trusted repositories. Hooks and filters run with your permissions. Read the [security notes](SECURITY.md) before working with sensitive projects.
+The 1.3 desktop window renders bundled files in Windows WebView2 or macOS WKWebView. A private pipe connects the window to its Git worker. There is no local HTTP listener, browser tab or startup terminal. Closing the app finishes accepted operations and releases the worker. There is no GitLeaf account, telemetry or bundled browser. Git network operations use the configured remote and your existing credentials. Only open trusted repositories. Hooks and filters run with your permissions. Read the [security notes](SECURITY.md) before working with sensitive projects.
 
 ## Team services
 

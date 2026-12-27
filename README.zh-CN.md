@@ -41,9 +41,9 @@ GitLeaf 是按 [MIT 许可](LICENSE)开源的轻量中文 Git 客户端，个人
 
 完整解压 ZIP。Windows 双击 `GitLeaf.exe`，请保留旁边的 `runtime` 目录。Mac 打开 `GitLeaf.app`。Windows 版未签名，macOS 版使用临时签名，尚未经过 Apple 公证。系统可能提示或阻止启动，可核对 [SHA-256 校验值](https://github.com/GoJerry/GitLeaf/releases/latest/download/SHA256SUMS.txt)，或审阅源码后在本机运行。
 
-### 从源码启动
+### 从源码构建独立桌面应用
 
-需要 Git 和 Node.js 22+，无需安装 npm 依赖。
+1.3 源码使用独立窗口。如果下载到的是 v1.2.1，旧版仍会打开浏览器并启动本地 HTTP 进程。构建新版需要 Git、Node.js 22+ 以及[对应平台的构建工具](CONTRIBUTING.md)，无需安装 npm 依赖。
 
 ```sh
 git clone https://github.com/GoJerry/GitLeaf.git
@@ -72,7 +72,7 @@ npm start
 
 ## 数据在何处
 
-GitLeaf 复用系统 Git 和浏览器，服务只监听 `127.0.0.1`。无需注册 GitLeaf 账号，无使用统计。获取、拉取和推送等操作会使用现有 Git 凭据连接相应远端。只打开可信仓库，Git 钩子和过滤器可以用你的权限运行。详见[安全说明](SECURITY.md)。
+1.3 桌面版通过系统 WebView2 或 WKWebView 渲染内置界面，使用私有管道连接 Git 工作进程。启动不打开终端或外部浏览器，不监听 HTTP 端口。关闭窗口时会等待已提交的操作完成并释放进程。无需注册 GitLeaf 账号，无使用统计。获取、拉取和推送等操作会使用现有 Git 凭据连接相应远端。只打开可信仓库，Git 钩子和过滤器可以用你的权限运行。详见[安全说明](SECURITY.md)。
 
 ## 企业服务
 

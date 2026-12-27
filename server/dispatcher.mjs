@@ -1,8 +1,8 @@
-import { createServer } from 'node:http';
-import { readFile, lstat } from 'node:fs/promises';
+import { lstat, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { randomUUID, createHash } from 'node:crypto';
-import { Library, pickFolder, openTool } from './projects.mjs';
+import { homedir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { Library, openTool } from './projects.mjs';
 import { status } from './status.mjs';
 import { git } from './git.mjs';
 import { diff, stagedHunk } from './diff.mjs';
@@ -10,8 +10,17 @@ import { conflictFile, resolveText, ignoreFile } from './files.mjs';
 import { inspect, operate, redactUrls } from './operations.mjs';
 import { browse } from './browse.mjs';
 
-const media = { html: 'text/html', svg: 'image/svg+xml', css: 'text/css', js: 'text/javascript' };
-const assets = new URL('../public/', import.meta.url);
+function profileDirectory() {
+  return (
+    process.env.GITLEAF_HOME ||
+    join(process.env.LOCALAPPDATA || homedir(), process.platform === 'win32' ? 'GitLeaf' : '.gitleaf')
+  );
+}
+
+export function requestError(e) {
+  return redactUrls(String(e?.message || '操作失败')).slice(0, 2500);
+}
+
 export const appVersion = JSON.parse(
   (await readFile(new URL('../package.json', import.meta.url), 'utf8')).replace(/^\uFEFF/, '')
 ).version;
@@ -29,22 +38,6 @@ export async function checkRuntime() {
   return verifyVersions(version);
 }
 
-async function parse(req) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    if ((size += chunk.length) > 2 * 1024 * 1024) throw Error('请求过大，请减少一次操作的文件数量。');
-    chunks.push(chunk);
-  }
-  let data;
-  try {
-    data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  } catch {
-    throw Error('请求内容不是有效的 JSON。');
-  }
-  if (!data || Array.isArray(data) || typeof data !== 'object') throw Error('无效的请求。');
-  return data;
-}
 async function fingerprint(root, s, paths) {
   if (!Array.isArray(paths) || paths.length !== 1 || !s.files.some((f) => f.path === paths[0]))
     throw Error('请先选择一个有变更的文件。');
@@ -56,20 +49,36 @@ async function fingerprint(root, s, paths) {
     .digest('hex');
 }
 
-export function createApp({ dir, gitVersion, onActivity = () => {} }) {
-  const token = randomUUID();
+const writes = new Set(['open', 'select', 'practice', 'forget', 'prefs', 'action']);
+const reads = new Set([
+  'boot',
+  'status',
+  'inspect',
+  'diff',
+  'tree',
+  'source',
+  'definitions',
+  'tool',
+  'conflict-file',
+  'discard-check',
+]);
+
+// One project library and one write lock per running GitLeaf instance.
+// Transport, window lifetime and native file dialogs stay in their respective hosts.
+export function createDispatcher({ dir = profileDirectory(), pickFolder } = {}) {
   const library = new Library(dir);
   let ready,
     version,
     busy = false,
     picking = false;
   const init = async () => {
-    version = gitVersion ?? (await checkRuntime());
+    version = await checkRuntime();
     await library.load();
   };
-  async function route(name, p) {
-    if (name === 'ping') return {};
+  return async function dispatch(name, p = {}) {
+    if (!p || Array.isArray(p) || typeof p !== 'object') throw Error('无效的请求。');
     if (name === 'pick') {
+      if (!pickFolder) throw Error('请通过桌面窗口选择项目目录。');
       if (picking) throw Error('目录选择器已打开。');
       picking = true;
       try {
@@ -78,12 +87,13 @@ export function createApp({ dir, gitVersion, onActivity = () => {} }) {
         picking = false;
       }
     }
+    const write = writes.has(name);
+    if (!write && !reads.has(name)) throw Error('无效的操作。');
     await (ready ||= init().catch((e) => {
       ready = null;
       throw e;
     }));
     if (name === 'boot') return { ...library.state, version, appVersion };
-    const write = ['open', 'select', 'practice', 'forget', 'prefs', 'action'].includes(name);
     if (write && busy) throw Error('另一个 Git 操作正在进行，请稍后再试。');
     if (write) busy = true;
     try {
@@ -132,61 +142,5 @@ export function createApp({ dir, gitVersion, onActivity = () => {} }) {
     } finally {
       if (write) busy = false;
     }
-  }
-
-  return createServer(async (req, res) => {
-    const host = '127.0.0.1:' + req.socket.localPort;
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-    res.setHeader(
-      'Content-Security-Policy',
-      "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
-    );
-    const send = (code, data, type = 'application/json') => {
-      res.writeHead(code, { 'Content-Type': type + '; charset=utf-8' });
-      res.end(typeof data === 'string' ? data : JSON.stringify(data));
-    };
-    if (
-      !['127.0.0.1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ||
-      req.headers.host !== host ||
-      (req.headers.origin !== undefined && req.headers.origin !== 'http://' + host) ||
-      ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])
-    )
-      return send(403, { error: '仅允许本机同源访问。' });
-    try {
-      if (req.method === 'GET') {
-        if (req.url === '/health') return send(200, { app: 'GitLeaf', version: appVersion });
-        const file = req.url === '/' ? 'index.html' : req.url.slice(1);
-        if (!/^[\w-]+\.(html|css|js|svg)$/.test(file)) return send(404, {});
-        const asset = new URL(file, assets);
-        const stat = await lstat(asset).catch(() => null);
-        if (!stat?.isFile()) return send(404, {});
-        const text = await readFile(asset, 'utf8');
-        onActivity();
-        return send(
-          200,
-          file === 'index.html' ? text.replace('__SESSION__', token) : text,
-          media[file.split('.').pop()]
-        );
-      }
-      if (
-        req.method !== 'POST' ||
-        !/^\/api\/[a-z-]+$/.test(req.url) ||
-        req.headers['x-gitleaf'] !== token ||
-        req.headers['content-type'] !== 'application/json'
-      )
-        return send(403, { error: '连接已失效，请刷新页面。' });
-      onActivity();
-      const result = await route(req.url.slice(5), await parse(req));
-      onActivity();
-      send(200, result);
-    } catch (e) {
-      onActivity();
-      if (req.method === 'GET') return send(500, { error: '读取应用资源失败。' });
-      const msg = redactUrls(String(e.message || '操作失败')).slice(0, 2500);
-      send(400, { error: msg });
-    }
-  });
+  };
 }

@@ -8,6 +8,7 @@ New-Item -ItemType Directory -Force -Path $release | Out-Null
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+$sdk = & (Join-Path $PSScriptRoot 'webview2.ps1')
 $archive = Join-Path $release 'app.zip'
 $ico = Join-Path $release 'leaf.ico'
 $exe = Join-Path $release 'GitLeaf.exe'
@@ -18,6 +19,9 @@ Set-Content -LiteralPath $assembly -Encoding ASCII -Value ('[assembly: System.Re
 if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive }
 $zip = [IO.Compression.ZipFile]::Open($archive, [IO.Compression.ZipArchiveMode]::Create)
 try {
+  foreach ($file in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll','LICENSE.txt','NOTICE.txt') {
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $sdk $file),"webview2/$file") | Out-Null
+  }
   foreach ($name in @('public','server','LICENSE','LICENSE-lucide','package.json')) {
     Get-ChildItem -LiteralPath (Join-Path $root $name) -File -Recurse | ForEach-Object {
       $entry = $_.FullName.Substring($root.Length+1).Replace('\','/')
@@ -57,7 +61,7 @@ try { $icon.Save($stream) } finally {
   $bitmap.Dispose()
 }
 function Build-GitLeafLauncher([string]$OutputPath, [string]$Mode) {
-  & $compiler /nologo /target:winexe /optimize+ /codepage:65001 "/define:$Mode" "/win32icon:$ico" "/out:$OutputPath" "/resource:$archive,app.zip" /reference:System.IO.Compression.dll /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot 'Launcher.cs') $assembly
+  & $compiler /nologo /target:winexe /platform:x64 /optimize+ "/win32manifest:$PSScriptRoot\app.manifest" /codepage:65001 "/define:$Mode" "/win32icon:$ico" "/out:$OutputPath" "/resource:$archive,app.zip" /reference:System.IO.Compression.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll "/reference:$sdk\Microsoft.Web.WebView2.Core.dll" "/reference:$sdk\Microsoft.Web.WebView2.WinForms.dll" (Join-Path $PSScriptRoot 'Launcher.cs') (Join-Path $PSScriptRoot 'Desktop.cs') $assembly
   if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
   Get-Item -LiteralPath $OutputPath | Select-Object FullName,Length
 }
@@ -67,7 +71,7 @@ try {
   Build-GitLeafLauncher $exe 'LITE'
   if ($BundleNode) {
     $arch = & node -p 'process.arch'
-    if ($LASTEXITCODE -ne 0 -or $arch -notin 'x64','arm64') { throw 'Expected x64 or arm64 Node.js' }
+    if ($LASTEXITCODE -ne 0 -or $arch -ne 'x64') { throw 'Expected x64 Node.js' }
     $portable = Join-Path $stage 'GitLeaf'
     $runtime = Join-Path $portable 'runtime'
     $bundle = Join-Path $release "GitLeaf-Windows-$arch.zip"
@@ -75,6 +79,8 @@ try {
     & node (Join-Path $root 'scripts\runtime.mjs') (Join-Path $runtime 'node.exe') (Join-Path $runtime 'LICENSE-node')
     if ($LASTEXITCODE -ne 0) { throw 'Could not bundle the Node.js runtime and license' }
     Copy-Item -LiteralPath (Join-Path $root 'LICENSE'),(Join-Path $root 'LICENSE-lucide') -Destination $portable
+    Copy-Item -LiteralPath (Join-Path $sdk 'LICENSE.txt') -Destination (Join-Path $portable 'LICENSE-WebView2.txt')
+    Copy-Item -LiteralPath (Join-Path $sdk 'NOTICE.txt') -Destination (Join-Path $portable 'NOTICE-WebView2.txt')
     Build-GitLeafLauncher (Join-Path $portable 'GitLeaf.exe') 'BUNDLED'
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, "$stage.zip")
     Move-Item -LiteralPath "$stage.zip" -Destination $bundle -Force

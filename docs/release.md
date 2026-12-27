@@ -1,6 +1,8 @@
 ## 从练习项目开始 · Start with a practice repo
 
-v1.2.1 修复了部分 WebKit 浏览器只显示弹窗标题的问题。This release fixes collapsed dialog forms on WebKit.
+v1.3.0 在 Windows 和 Mac 上直接打开独立桌面窗口。应用使用私有管道调用 Git，不再启动本地 HTTP 服务、浏览器页面或命令窗口。旧版项目列表和偏好设置可继续使用。Windows 需要 WebView2 运行时。
+
+GitLeaf v1.3.0 opens a native window on Windows and Mac. The Git worker connects over private pipes with no HTTP listener, external browser or startup terminal. The app reuses existing projects and preferences. Windows requires the WebView2 Runtime.
 
 打开 GitLeaf 就能在真实的本地仓库里练习提交、推送和回退。差异页可按块暂存，查看源码时按 Ctrl（Mac 用 ⌘）单击函数名跳转到定义。默认练习远端也在本机。
 

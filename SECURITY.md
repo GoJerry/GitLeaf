@@ -1,6 +1,6 @@
 # Security
 
-GitLeaf runs a local HTTP server on the IPv4 loopback interface. It checks the request host, origin and a per-process session token for API calls. Keep the service local. Do not expose it through a public proxy, tunnel or port forward.
+The 1.3 desktop app loads its bundled files in an embedded Windows WebView2 or macOS WKWebView. Only the top-level app document can send native commands. The window and its child Git worker communicate over redirected standard streams. No HTTP service, socket, session URL or browser extension is needed. The Windows origin `https://gitleaf.invalid` is mapped to packaged files inside WebView2. Never expose the private pipes to web content or start the worker on a network listener.
 
 Opening a repository can cause Git to use its configuration, hooks, filters and credential helpers with your account's permissions. Work with repositories you trust. GitLeaf shares the working tree, staging area and Git configuration with other clients. Review the actual staged files and push destination before confirming. Keep an independent backup of important work, particularly before resetting or discarding changes.
 

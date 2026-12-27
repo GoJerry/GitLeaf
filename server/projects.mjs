@@ -1,8 +1,7 @@
 import { realpath, stat, readFile, writeFile, rename, mkdir, readdir, lstat } from 'node:fs/promises';
 import { join, basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { spawn, execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { spawn } from 'node:child_process';
 import { git } from './git.mjs';
 import { validateRemoteUrl } from './operations.mjs';
 import { practice } from './practice.mjs';
@@ -108,7 +107,8 @@ export class Library {
     return this.save({ active: id, projects: [p, ...this.state.projects.filter((row) => row.id !== id)] });
   }
   async forget(id) {
-    const projects = this.state.projects.filter((p) => p.id !== this.find(id).id);
+    const project = this.find(id);
+    const projects = this.state.projects.filter((p) => p.id !== project.id);
     return this.save({
       active: this.state.active === id ? projects[0]?.id || '' : this.state.active,
       projects,
@@ -126,46 +126,15 @@ export class Library {
   }
 }
 
-export async function pickFolder() {
-  let exec,
-    args,
-    encoding = 'utf8';
-  if (process.platform === 'win32') {
-    exec = 'powershell.exe';
-    const script = `Add-Type -AssemblyName System.Windows.Forms
-    [System.Windows.Forms.Application]::EnableVisualStyles()
-    $f = New-Object System.Windows.Forms.FolderBrowserDialog
-    $f.Description = 'GitLeaf'
-    $owner=New-Object System.Windows.Forms.Form
-    $owner.TopMost=$true
-    if ($f.ShowDialog($owner) -eq 'OK') { [Console]::Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($f.SelectedPath))) }
-    $f.Dispose()
-    $owner.Dispose()`;
-    args = [
-      '-NoProfile',
-      '-STA',
-      '-NonInteractive',
-      '-EncodedCommand',
-      Buffer.from(script, 'utf16le').toString('base64'),
-    ];
-    encoding = 'base64';
-  } else if (process.platform === 'darwin') {
-    exec = 'osascript';
-    args = ['-e', 'POSIX path of (choose folder)'];
-  } else {
-    exec = 'zenity';
-    args = ['--file-selection', '--directory'];
-  }
-  try {
-    const { stdout } = await promisify(execFile)(exec, args, { windowsHide: true, timeout: 240000 });
-    return { path: Buffer.from(stdout.trim(), encoding).toString('utf8') };
-  } catch {
-    throw Error('系统选择器不可用或已关闭，可直接粘贴目录的完整路径。');
-  }
-}
-export function launch(program, args, cwd) {
+function launch(program, args, cwd, terminal = false) {
   return new Promise((resolve, reject) => {
-    const child = spawn(program, args, { cwd, detached: true, stdio: 'ignore', shell: false });
+    const child = spawn(program, args, {
+      cwd,
+      detached: process.platform !== 'win32' || terminal,
+      stdio: 'ignore',
+      windowsHide: !terminal,
+      shell: false,
+    });
     child.once('error', () => reject(Error('打开失败，请检查是否已安装对应应用。')));
     child.once('spawn', () => {
       child.unref();
@@ -175,10 +144,16 @@ export function launch(program, args, cwd) {
 }
 export function openTool(root, tool) {
   if (tool === 'folder')
-    return launch({ win32: 'explorer.exe', darwin: 'open' }[process.platform] || 'xdg-open', [root]);
+    return launch(
+      { win32: join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe'), darwin: '/usr/bin/open' }[
+        process.platform
+      ] || 'xdg-open',
+      [root]
+    );
+  // The project menu is the only place that can explicitly request a visible terminal.
   if (tool === 'terminal') {
-    if (process.platform === 'win32') return launch(process.env.ComSpec || 'cmd.exe', ['/d', '/k'], root);
-    if (process.platform === 'darwin') return launch('open', ['-a', 'Terminal', root]);
+    if (process.platform === 'win32') return launch(process.env.ComSpec || 'cmd.exe', ['/d', '/k'], root, true);
+    if (process.platform === 'darwin') return launch('/usr/bin/open', ['-a', 'Terminal', root]);
     return launch('x-terminal-emulator', [], root);
   }
   throw Error('不支持该操作。');

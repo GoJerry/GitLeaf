@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
-      - name: Check version, syntax and local server
+      - name: Check version, syntax and private Git worker
         shell: bash
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
@@ -71,6 +71,13 @@ jobs:
           foreach ($file in @('.\release\GitLeaf.exe', (Join-Path $testDir 'GitLeaf\GitLeaf.exe'))) {
             $app = Start-Process -FilePath $file -ArgumentList '--check' -Wait -WindowStyle Hidden -PassThru
             if ($app.ExitCode) { throw "$file failed self-check ($($app.ExitCode))" }
+          }
+          $env:GITLEAF_HOME = Join-Path $env:RUNNER_TEMP 'GitLeaf isolated native smoke'
+          $smoke = Start-Process -FilePath (Join-Path $testDir 'GitLeaf\GitLeaf.exe') -ArgumentList '--smoke' -WindowStyle Hidden -PassThru
+          if (-not $smoke.WaitForExit(150000)) { throw 'Desktop rendering check timed out' }
+          if ($smoke.ExitCode) {
+            Get-Content (Join-Path $env:GITLEAF_HOME 'smoke-error.txt') -ErrorAction SilentlyContinue
+            throw 'Desktop rendering check failed'
           }
       - name: Build and check the universal macOS launcher
         if: runner.os == 'macOS'

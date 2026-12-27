@@ -28,9 +28,9 @@ GitHub Issues are public. Use a fictional scenario without contact details, cred
 | Lucide icon paths | [Lucide notice](../LICENSE-lucide) | 图标授权声明 |
 | Bundled Node.js | Matching Node.js license and dependency notices in `runtime/LICENSE-node` on Windows or `Contents/Resources/LICENSE-node` on Mac | 随包提供的运行时及其依赖授权文件 |
 
-Git and the browser are supplied by the user’s system. If you add other components to a distribution, review their own terms. If you ship a modified product, identify your distributor, explain your changes and sign your own binaries.
+The 1.3 Windows package includes the WebView2 SDK notices in the executable payload and the portable archive. Retain `LICENSE-WebView2.txt` and `NOTICE-WebView2.txt`. Git and the WebView runtime are installed on the user’s system. If you add other components to a distribution, review their own terms. If you ship a modified product, identify your distributor, explain your changes and sign your own binaries.
 
-Git 和浏览器由用户的系统提供。另行打包其他软件时，请独立核对其授权条件。发布定制版时，建议注明发行方和变更内容，并自行完成二进制签名。
+1.3 Windows 版分发时保留内嵌的 WebView2 声明以及压缩包中的 `LICENSE-WebView2.txt` 和 `NOTICE-WebView2.txt`。Git 和网页渲染组件由系统环境提供。另行打包其他软件时，请独立核对其授权条件。发布定制版时，建议注明发行方和变更内容，并自行完成二进制签名。
 
 ## 团队部署 · Team deployment
 

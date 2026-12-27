@@ -105,17 +105,9 @@ export function fileIcon(path) {
   return `<span class="fileicon"><span style="${square ? 'background:' + color + ';color:' + (color === '#f3d134' ? '#322f1d' : '#fff') : 'color:' + color + ';font-size:14px'}" class="glyph ext-${ext}">${esc(sign)}</span></span>`;
 }
 
-const session = $('meta[name=session]').content;
 export async function api(name, data = {}, signal) {
-  const r = await fetch('/api/' + name, {
-    method: 'POST',
-    headers: { 'X-GitLeaf': session, 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-    signal,
-  });
-  const value = await r.json();
-  if (!r.ok) throw Error(value.error || '请求失败，请重试。');
-  return value;
+  if (window.gitLeafDesktop) return window.gitLeafDesktop.invoke(name, data, signal);
+  throw Error('无法访问桌面组件，请使用 GitLeaf 应用打开工作台。');
 }
 
 let toastTimer;
@@ -132,7 +124,6 @@ export function toast(message, error = false) {
 }
 export function friendly(e) {
   const error = e.message || String(e);
-  if (/Failed to fetch|NetworkError/.test(error)) return '无法连接本地服务，请重新启动 GitLeaf。';
   if (/Author identity unknown|auto-detect email/.test(error))
     return '请在右上角「设置」中填写 Git 用户名和邮箱，然后重新提交。';
   if (/Authentication failed|could not read Username|Permission denied/.test(error))
@@ -199,6 +190,25 @@ export function confirmAction(title, body, submit, onSubmit, danger = false, foo
   modal(title, body, { submit, onSubmit, danger, footer });
 }
 export async function copy(text) {
-  await navigator.clipboard.writeText(text);
+  if (window.gitLeafDesktop && location.protocol === 'gitleaf:') {
+    await api('copy', { text });
+  } else {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const previous = document.activeElement;
+      const input = document.createElement('textarea');
+      input.value = text;
+      input.style.cssText = 'position:fixed;left:-10000px;top:0';
+      (dlg.open ? dlg : document.body).append(input);
+      try {
+        input.select();
+        if (!document.execCommand('copy')) throw Error('未能写入剪贴板，请手动复制。');
+      } finally {
+        input.remove();
+        previous?.focus({ preventScroll: true });
+      }
+    }
+  }
   toast('已复制到剪贴板');
 }

@@ -1,6 +1,6 @@
 {
   "name": "gitleaf",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
   "description": "Local Git GUI with side-by-side diffs, code navigation and a hands-on practice repository.",
   "license": "MIT",
@@ -9,10 +9,12 @@
   "bugs": "https://github.com/GoJerry/GitLeaf/issues",
   "type": "module",
   "scripts": {
-    "start": "node server/main.mjs --open",
-    "dev": "node server/main.mjs",
+    "start": "node scripts/desktop.mjs",
+    "build": "node scripts/desktop.mjs --build-only",
     "test": "node --test --test-concurrency=2",
-    "check": "node server/main.mjs --check"
+    "check": "node server/desktop.mjs --check"
   },
-  "engines": {"node": ">=22"}
+  "engines": {
+    "node": ">=22"
+  }
 }

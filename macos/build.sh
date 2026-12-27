@@ -19,7 +19,7 @@ node -e 'process.exit(parseInt(process.versions.node, 10) >= 22 ? 0 : 1)' \
 version="$(node -p 'require("./package.json").version')"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die 'package.json 版本应为三段数字。'
 /usr/bin/xcrun --sdk macosx --find clang >/dev/null || die '请安装 Xcode 命令行工具。'
-for required in LICENSE LICENSE-lucide public/index.html server/main.mjs; do
+for required in LICENSE LICENSE-lucide public/index.html public/app.js public/desktop.js server/desktop.mjs; do
   [[ -s "$required" ]] || die "缺少 $required"
 done
 
@@ -55,8 +55,13 @@ printf 'Building GitLeaf %s (%s)\n' "$version" "$flavor"
 
 # Only copy application resources, never the current workspace, tests or caches.
 /usr/bin/install -m 644 LICENSE LICENSE-lucide package.json "$payload/"
-/usr/bin/install -m 644 public/*.html public/*.js public/*.css public/*.svg "$payload/public/"
-/usr/bin/install -m 644 server/*.mjs "$payload/server/"
+/usr/bin/install -m 644 public/*.js public/*.css public/*.svg "$payload/public/"
+# WebKit may use an opaque origin for app-provided URL schemes. Explicitly
+# authorize only this app's scheme in the existing local-only document policy.
+/usr/bin/sed "s/'self'/'self' gitleaf:/g" public/index.html > "$payload/public/index.html"
+for module in desktop dispatcher git projects practice browse diff files operations status symbols; do
+  /usr/bin/install -m 644 "server/$module.mjs" "$payload/server/"
+done
 /usr/bin/sed "s/__VERSION__/$version/g" macos/Info.plist > "$plist"
 
 verify_architectures() {
@@ -103,9 +108,9 @@ mkdir "$work/GitLeaf.iconset"
 "$work/render-icon" "$work/GitLeaf.iconset"
 /usr/bin/iconutil -c icns -o "$resources/GitLeaf.icns" "$work/GitLeaf.iconset"
 
-flags=(-Os -fobjc-arc -mmacosx-version-min=12.0 -framework AppKit -framework Foundation)
+flags=(-Os -fobjc-arc -mmacosx-version-min=12.0 -framework AppKit -framework Foundation -framework CoreFoundation -framework WebKit)
 for arch in "${architectures[@]}"; do flags+=(-arch "$arch"); done
-/usr/bin/xcrun --sdk macosx clang "${flags[@]}" macos/Launcher.m -o "$launcher"
+/usr/bin/xcrun --sdk macosx clang "${flags[@]}" macos/Launcher.m macos/Desktop.m -o "$launcher"
 chmod 755 "$launcher"
 sign "$app"
 /usr/bin/ditto -c -k --keepParent --sequesterRsrc "$app" "$work/$archive"
@@ -140,6 +145,7 @@ if GITLEAF_GIT="$work/no such git" "$check" --check >"$work/no-git.log" 2>&1; th
 fi
 grep -q 'Git 2.38' "$work/no-git.log"
 "$check" --check
+"$check" --smoke
 
 # Keep a previous universal build intact when adding a self-contained Node variant.
 [[ ! -L "$release/$archive" && ! -d "$release/$archive" ]] || die 'ZIP 输出位置无效。'

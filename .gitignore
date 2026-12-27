@@ -13,3 +13,6 @@ Thumbs.db
 *.key
 *.pem
 *.mobileprovision
+
+/GitLeaf.exe
+/GitLeaf.lnk
