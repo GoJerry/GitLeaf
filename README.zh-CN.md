@@ -5,7 +5,7 @@
   <a href="https://gojerry.github.io/GitLeaf/?lang=zh">项目官网</a> ·
   <a href="https://gojerry.github.io/GitLeaf/?lang=zh#demo">在线体验</a> ·
   <a href="#企业服务">企业服务</a> ·
-  <a href="https://github.com/GoJerry/GitLeaf/releases/latest">下载桌面版</a> ·
+  <a href="https://github.com/GoJerry/GitLeaf/releases/tag/v1.3.1">下载 v1.3.1</a> ·
   <a href="docs/guide.zh-CN.md">跟做第一次提交</a> ·
   <a href="README.md">English</a> ·
   <a href="#参与社区">参与社区</a>
@@ -31,19 +31,21 @@ GitLeaf 是按 [MIT 许可](LICENSE)开源的轻量中文 Git 客户端，个人
 
 ## 下载与运行
 
+**[GitLeaf v1.3.1](https://github.com/GoJerry/GitLeaf/releases/tag/v1.3.1)** 使用独立桌面窗口和私有管道。启动时不监听本地 HTTP 端口，不打开浏览器，也不会自动弹出 CMD 或终端。需要时，点击「更多操作」即可打开当前项目文件夹或在项目根目录启动终端。
+
 所有版本都需要 [Git 2.38 或更新版本](https://git-scm.com/downloads)。**第一次用建议选完整版**，已内置 Node.js。已有 [Node.js 22+](https://nodejs.org/) 的电脑可以选轻量版。
 
 | 系统 | 完整版 · 内置 Node.js | 轻量版 · 使用系统 Node.js |
 | --- | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-Windows-x64.zip) | [GitLeaf.exe](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf.exe) |
-| macOS · Apple Silicon | [Mac ARM64 ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-arm64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip) |
-| macOS · Intel | [Mac x64 ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-x64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip) |
+| Windows x64 | [Windows ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-Windows-x64.zip) | [GitLeaf.exe](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf.exe) |
+| macOS · Apple Silicon | [Mac ARM64 ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-arm64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-universal.zip) |
+| macOS · Intel | [Mac x64 ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-x64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-universal.zip) |
 
-完整解压 ZIP。Windows 双击 `GitLeaf.exe`，请保留旁边的 `runtime` 目录。Mac 打开 `GitLeaf.app`。Windows 版未签名，macOS 版使用临时签名，尚未经过 Apple 公证。系统可能提示或阻止启动，可核对 [SHA-256 校验值](https://github.com/GoJerry/GitLeaf/releases/latest/download/SHA256SUMS.txt)，或审阅源码后在本机运行。
+完整解压 ZIP。Windows 需要 WebView2 运行时。双击 `GitLeaf.exe`，请保留旁边的 `runtime` 目录。Mac 完整版需要 macOS 13.5 或更新版本，轻量版需要 macOS 12 或更新版本。打开 `GitLeaf.app`。Windows 版未签名，macOS 版使用临时签名，尚未经过 Apple 公证。系统可能提示或阻止启动，可核对 [SHA-256 校验值](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/SHA256SUMS.txt)，或审阅源码后在本机运行。
 
 ### 从源码构建独立桌面应用
 
-1.3 源码使用独立窗口。如果下载到的是 v1.2.1，旧版仍会打开浏览器并启动本地 HTTP 进程。构建新版需要 Git、Node.js 22+ 以及[对应平台的构建工具](CONTRIBUTING.md)，无需安装 npm 依赖。
+构建桌面应用需要 Git、Node.js 22+ 以及[对应平台的构建工具](CONTRIBUTING.md)，无需安装 npm 依赖。
 
 ```sh
 git clone https://github.com/GoJerry/GitLeaf.git

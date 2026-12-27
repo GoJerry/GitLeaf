@@ -5,7 +5,7 @@
   <a href="https://gojerry.github.io/GitLeaf/?lang=en">Website</a> ·
   <a href="https://gojerry.github.io/GitLeaf/?lang=en#demo">Try online</a> ·
   <a href="#team-services">Team services</a> ·
-  <a href="https://github.com/GoJerry/GitLeaf/releases/latest">Download</a> ·
+  <a href="https://github.com/GoJerry/GitLeaf/releases/tag/v1.3.1">Download v1.3.1</a> ·
   <a href="docs/guide.en.md">Make your first commit</a> ·
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="#community">Community</a>
@@ -31,19 +31,21 @@ If GitLeaf helped you review a change, click **Star** at the top of the [GitHub 
 
 ## Get GitLeaf
 
+**[GitLeaf v1.3.1](https://github.com/GoJerry/GitLeaf/releases/tag/v1.3.1)** opens in its own desktop window. It uses private pipes for Git operations, with no local HTTP listener, browser or terminal on startup. Open the project folder or start a terminal in the current repository from the **More** menu.
+
 Install [Git 2.38+](https://git-scm.com/downloads) first. **Choose the portable package** to get Node.js included, or use the lightweight app with your existing [Node.js 22+](https://nodejs.org/).
 
 | System | Portable · Node.js included | Lightweight · system Node.js |
 | --- | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-Windows-x64.zip) | [GitLeaf.exe](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf.exe) |
-| macOS · Apple Silicon | [Mac ARM64 ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-arm64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip) |
-| macOS · Intel | [Mac x64 ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-x64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/latest/download/GitLeaf-macOS-universal.zip) |
+| Windows x64 | [Windows ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-Windows-x64.zip) | [GitLeaf.exe](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf.exe) |
+| macOS · Apple Silicon | [Mac ARM64 ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-arm64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-universal.zip) |
+| macOS · Intel | [Mac x64 ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-x64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-universal.zip) |
 
-Extract the entire ZIP. On Windows keep the `runtime` folder next to `GitLeaf.exe`. On Mac open `GitLeaf.app`. Windows builds are unsigned. Mac builds are ad hoc signed and have no Apple notarization. Your OS may warn or block launch. Check the [SHA-256 sums](https://github.com/GoJerry/GitLeaf/releases/latest/download/SHA256SUMS.txt) or review and run the source locally.
+Extract the entire ZIP. Windows requires the WebView2 Runtime. Keep the `runtime` folder next to `GitLeaf.exe`. On macOS 13.5+ (12+ for the lightweight build) open `GitLeaf.app`. Windows builds are unsigned. Mac builds are ad hoc signed and have no Apple notarization. Your OS may warn or block launch. Check the [SHA-256 sums](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/SHA256SUMS.txt) or review and run the source locally.
 
 ### Build the native desktop app from source
 
-The 1.3 source opens a dedicated window. If your download is still v1.2.1, it uses a browser and a local HTTP process. For the native build install Git, Node.js 22+ and the platform tools listed in [Contributing](CONTRIBUTING.md). No npm dependencies are required.
+Install Git, Node.js 22+ and the platform tools listed in [Contributing](CONTRIBUTING.md). No npm dependencies are required.
 
 ```sh
 git clone https://github.com/GoJerry/GitLeaf.git

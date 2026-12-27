@@ -5,7 +5,8 @@ const { readFileSync } = require('node:fs');
 const { chromium, webkit } = require('playwright-core');
 
 const root = 'https://gojerry.github.io/GitLeaf/';
-const release = 'https://github.com/GoJerry/GitLeaf/releases/latest/download/';
+const tag = 'v' + require('../../package.json').version;
+const release = 'https://github.com/GoJerry/GitLeaf/releases/download/' + tag + '/';
 const docs = join(__dirname, '../../docs');
 const engine = process.argv[2] || 'chrome';
 
@@ -85,6 +86,9 @@ async function check() {
     await click('#shareDemo');
     assert.equal(await text('#shareDemo span'), '链接已复制');
     assert.equal(await page.evaluate(() => window.copiedDemo), root + '?lang=zh#demo');
+    assert.equal(await attr('.hero-meta .badge', 'href'), repository + '/releases/tag/' + tag);
+    assert.ok((await text('.hero-meta .badge')).includes(tag));
+    assert.match(await text('#download .req'), /不监听本地 HTTP 端口/);
     const assets = await el('#download a').evaluateAll((nodes) => nodes.map((a) => a.href));
     for (const file of [
       'GitLeaf-Windows-x64.zip',
@@ -122,6 +126,11 @@ async function check() {
     await click('#lang');
     assert.equal(await attr('html', 'lang'), 'en');
     assert.equal(new URL(page.url()).searchParams.get('lang'), 'en');
+    assert.match(await text('#download .req'), /without opening a local HTTP port/);
+    assert.deepEqual(
+      await el('#quick,#intelLink,#appleLink').evaluateAll((links) => links.map((a) => a.href).sort()),
+      platforms
+    );
     assert.equal(new URL(page.url()).hash, '#demo');
     assert.equal(await text('#shareDemo span'), 'Copy demo link');
     assert.equal(await el('#message').inputValue(), message);

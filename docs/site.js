@@ -3,7 +3,8 @@
 (() => {
   const $ = (query) => document.querySelector(query);
   const root = 'https://github.com/GoJerry/GitLeaf';
-  const release = root + '/releases/latest/download/';
+  // The static download link selects the same release with or without JavaScript.
+  const release = new URL('.', $('#quick').href).href;
   const langKey = 'gitleaf-site-lang';
   const locale = new URL(location.href).searchParams.get('lang');
   let saved;
