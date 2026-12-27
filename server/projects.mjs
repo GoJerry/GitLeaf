@@ -1,7 +1,6 @@
 import { realpath, stat, readFile, writeFile, rename, mkdir, readdir, lstat } from 'node:fs/promises';
 import { join, basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { spawn } from 'node:child_process';
 import { git } from './git.mjs';
 import { validateRemoteUrl } from './operations.mjs';
 import { practice } from './practice.mjs';
@@ -124,37 +123,4 @@ export class Library {
     if ([12, 13, 14, 15, 16].includes(fontSize)) settings.fontSize = fontSize;
     return this.save({ settings, progress: [...progress] });
   }
-}
-
-function launch(program, args, cwd, terminal = false) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(program, args, {
-      cwd,
-      detached: process.platform !== 'win32' || terminal,
-      stdio: 'ignore',
-      windowsHide: !terminal,
-      shell: false,
-    });
-    child.once('error', () => reject(Error('打开失败，请检查是否已安装对应应用。')));
-    child.once('spawn', () => {
-      child.unref();
-      resolve({});
-    });
-  });
-}
-export function openTool(root, tool) {
-  if (tool === 'folder')
-    return launch(
-      { win32: join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe'), darwin: '/usr/bin/open' }[
-        process.platform
-      ] || 'xdg-open',
-      [root]
-    );
-  // The project menu is the only place that can explicitly request a visible terminal.
-  if (tool === 'terminal') {
-    if (process.platform === 'win32') return launch(process.env.ComSpec || 'cmd.exe', ['/d', '/k'], root, true);
-    if (process.platform === 'darwin') return launch('/usr/bin/open', ['-a', 'Terminal', root]);
-    return launch('x-terminal-emulator', [], root);
-  }
-  throw Error('不支持该操作。');
 }

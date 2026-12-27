@@ -121,6 +121,40 @@ test('desktop pipes handle split UTF-8 and concurrent reads, then drain writes a
   assert.deepEqual(JSON.parse(await readFile(config, 'utf8')), results.get(3));
 });
 
+test('only explicit project tools can open a validated active directory through the desktop host', async (t) => {
+  const dir = await temporary(t, 'project-tools');
+  const root = join(dir, '项目 & (beta) 100%');
+  await mkdir(root);
+  await git(root, ['init', '-b', 'main']);
+  const id = 'active';
+  const other = 'inactive';
+  const config = { active: id, initialized: true, projects: [{ id, root }, { id: other, root }] };
+  await writeFile(join(dir, 'projects.json'), JSON.stringify(config));
+  const child = start(t, dir);
+  const frames = [
+    { id: 1, name: 'tool', data: { id, tool: 'folder', root: dir, path: dir } },
+    { id: 2, name: 'tool', data: { id, tool: 'terminal', args: ['unexpected'], command: 'ignored' } },
+    { id: 3, name: 'tool', data: { id, tool: 'unknown' } },
+    { id: 4, name: 'tool', data: { id: other, tool: 'terminal' } },
+    { id: 5, name: 'tool', data: { id: 'missing', tool: 'folder' } },
+    { id: 6, name: 'boot', openProject: 'terminal', root },
+  ];
+  const replies = await child.finish(frames.map((frame) => JSON.stringify(frame) + '\n').join(''));
+  assert.equal(replies.length, frames.length);
+  const byID = new Map(replies.map((reply) => [reply.id, reply]));
+  for (const frame of frames.slice(0, 2)) {
+    const message = byID.get(frame.id);
+    assert.equal(Object.keys(message)[0], 'openProject');
+    assert.deepEqual(message, { openProject: frame.data.tool, id: frame.id, root });
+  }
+  for (const n of [3, 4, 5]) {
+    assert.equal(byID.get(n).ok, false);
+    assert.ok(byID.get(n).error);
+  }
+  assert.equal(byID.get(6).ok, true);
+  assert.equal(replies.filter((reply) => reply.openProject).length, 2);
+});
+
 test('dispatcher serializes project writes, rejects overlap and releases the lock after errors', async (t) => {
   const dir = await temporary(t, 'write-lock');
   await writeFile(

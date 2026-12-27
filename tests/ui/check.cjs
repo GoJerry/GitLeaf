@@ -8,6 +8,7 @@ const { chromium, webkit } = require('playwright-core');
 async function check() {
   const engine = process.argv[2] || 'webkit';
   assert.ok(['chrome', 'webkit'].includes(engine), 'Choose chrome or webkit');
+  await import('../environment.mjs');
   const { appVersion, createDispatcher, requestError } = await import('../../server/dispatcher.mjs');
   const dir = await mkdtemp(join(await realpath(tmpdir()), 'gitleaf-browser-'));
   const dispatch = createDispatcher({ dir, pickFolder: async () => ({ path: dir }) });
@@ -36,13 +37,21 @@ async function check() {
       return route.abort();
     });
     const calls = [];
+    const tools = [];
+    let simulateFailure = false;
     await page.exposeBinding('callDesktop', async ({ frame }, { id, name, data }) => {
       assert.equal(frame, page.mainFrame());
       assert.equal(frame.url(), index);
       assert.ok(Number.isSafeInteger(id) && id > 0);
       calls.push(name);
       try {
-        return { id, ok: true, data: await dispatch(name, data) };
+        const result = await dispatch(name, data);
+        if (name === 'tool') {
+          tools.push(result);
+          if (simulateFailure) throw Error('系统拒绝打开终端');
+          return { id, ok: true, data: { opened: result.tool } };
+        }
+        return { id, ok: true, data: result };
       } catch (e) {
         return { id, ok: false, error: requestError(e) };
       }
@@ -86,6 +95,28 @@ async function check() {
       assert.ok(box && box.height > 80 && box.width > 200, name + ' dialog must have a usable body');
       assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height + 1);
     };
+    const nav = (name) => page.locator('#nav [data-id="' + name + '"]').click();
+    const tool = async (name) => {
+      await action('tools');
+      await page.locator('#menu [data-act="' + name + '"]').click();
+      await page.locator('#menu').waitFor({ state: 'hidden' });
+    };
+    const submit = () => dialog.locator('button[type="submit"]').click();
+    const diff = () => page.locator('#diffbody .diff-row').first().waitFor();
+    const boot = await dispatch('boot');
+    const project = boot.projects.find((item) => item.id === boot.active);
+    assert.equal(project.demo, true);
+    assert.deepEqual(tools, []);
+    for (const name of ['folder', 'terminal']) {
+      await tool(name);
+      await page.locator('#toast:visible').filter({ hasText: name === 'folder' ? '项目文件夹' : '终端' }).waitFor();
+      assert.deepEqual(tools.at(-1), { tool: name, root: project.root });
+    }
+    simulateFailure = true;
+    await tool('terminal');
+    await page.locator('#toast.bad:visible').filter({ hasText: '系统拒绝打开终端' }).waitFor();
+    await action('hide-toast');
+    simulateFailure = false;
     await action('projects');
     await open('import');
     await action('browse');
@@ -102,6 +133,13 @@ async function check() {
     assert.match(await dialog.locator('.push-address').innerText(), /origin\.git/);
     await dialog.locator('button[type="submit"]').waitFor();
     await close();
+    await open('pull');
+    await close();
+    for (const name of ['fetch', 'sync', 'branch-create', 'merge', 'rebase', 'stash-save', 'compare']) {
+      await tool(name);
+      await dialog.locator('form').waitFor();
+      await close();
+    }
     await action('source-open');
     const file = async (name) => {
       // Substring matching would mistake useStats.ts for stats.ts while navigation is pending.
@@ -127,6 +165,57 @@ async function check() {
     await file('Dashboard.tsx');
     await action('code-back');
     await page.locator('#diffbody .diff-row').first().waitFor();
+    await tool('compare');
+    await dialog.locator('[name="from"]').fill('main');
+    await submit();
+    await page.locator('.detail-head').filter({ hasText: 'main → HEAD' }).waitFor();
+    await diff();
+    await nav('history');
+    await action('open-commit');
+    await page.locator('.detail-head').waitFor();
+    await action('back-list');
+    await page.locator('.timeline').waitFor();
+    await tool('reflog');
+    await page.locator('h2').filter({ hasText: '操作记录与恢复' }).waitFor();
+    await nav('branches');
+    await page.locator('#branch-filter').waitFor();
+    await action('tag-menu');
+    await page.locator('#menu [data-act="tag-delete"]').waitFor();
+    await page.keyboard.press('Escape');
+    await nav('changes');
+    await diff();
+    await tool('stash-save');
+    await dialog.locator('[name="message"]').fill('GitLeaf UI regression');
+    await submit();
+    await action('stash-detail');
+    await diff();
+    await action('stash-pop');
+    await submit();
+    await dialog.waitFor({ state: 'hidden' });
+    await nav('changes');
+    await diff();
+    const count = page.locator('[data-act="review-staged"] strong');
+    const stage = page.locator('.file-row').filter({ hasText: 'Dashboard.tsx' }).locator('[data-act="toggle-stage"]');
+    const initial = Number(await count.innerText());
+    assert.equal(await stage.getAttribute('aria-checked'), 'false');
+    const staged = async (n) => {
+      await count.filter({ hasText: new RegExp('^' + n + '$') }).waitFor().catch(async (error) => {
+        console.error('Expected', n, 'staged, got', await count.innerText(), await page.locator('#toast').textContent());
+        throw error;
+      });
+    };
+    await stage.click();
+    await staged(initial + 1);
+    await stage.click();
+    await staged(initial);
+    await stage.click();
+    await staged(initial + 1);
+    await page.locator('#message').fill('GitLeaf UI local commit');
+    await action('commit');
+    await staged(0);
+    await nav('history');
+    await page.locator('.timeline').filter({ hasText: 'GitLeaf UI local commit' }).waitFor();
+    assert.deepEqual(tools.map(({ tool }) => tool), ['folder', 'terminal', 'terminal']);
     assert.equal(calls[0], 'boot');
     assert.ok(calls.includes('pick'));
     assert.ok(!calls.includes('ping'));
@@ -151,7 +240,7 @@ async function check() {
       'GitLeaf',
       appVersion,
       engine,
-      'passed private bridge, dialogs, push target and cross-file navigation'
+      'passed project tools, errors, dialogs, navigation, history, branches, tags, stash, stage and commit'
     );
   } finally {
     await browser?.close();

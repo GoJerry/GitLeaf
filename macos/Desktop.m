@@ -122,6 +122,36 @@ static void installMenus(void) {
     }];
 }
 
+// Only the private worker can request these operations, after validating the repository.
+- (void)openProject:(NSDictionary *)message {
+    if (self.closing || self.failed || !isEntry(self.view.URL)) return;
+    NSString *tool = message[@"openProject"];
+    NSString *root = message[@"root"];
+    NSNumber *requestID = message[@"id"];
+    BOOL directory = NO;
+    if (!root.isAbsolutePath || ![NSFileManager.defaultManager fileExistsAtPath:root isDirectory:&directory] || !directory) {
+        [self reject:requestID error:@"找不到项目目录，请重新导入。"];
+        return;
+    }
+    NSWorkspace *workspace = NSWorkspace.sharedWorkspace;
+    NSDictionary *success = @{@"id": requestID, @"ok": @YES, @"data": @{@"opened": tool}};
+    if ([tool isEqualToString:@"folder"]) {
+        if ([workspace selectFile:nil inFileViewerRootedAtPath:root]) [self deliver:success];
+        else [self reject:requestID error:@"无法在访达中打开项目文件夹。"];
+    } else if ([tool isEqualToString:@"terminal"]) {
+        NSURL *terminal = [NSURL fileURLWithPath:@"/System/Applications/Utilities/Terminal.app" isDirectory:YES];
+        NSURL *folder = [NSURL fileURLWithPath:root isDirectory:YES];
+        [workspace openURLs:@[folder] withApplicationAtURL:terminal
+              configuration:[NSWorkspaceOpenConfiguration configuration]
+          completionHandler:^(NSRunningApplication *app, NSError *error) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (error || !app) [self reject:requestID error:error.localizedDescription ?: @"无法打开终端。"];
+                else [self deliver:success];
+            });
+        }];
+    } else [self reject:requestID error:@"不支持该操作。"];
+}
+
 - (void)readOutput:(NSFileHandle *)output {
     NSMutableData *packet = [NSMutableData data];
     for (;;) {
@@ -140,8 +170,9 @@ static void installMenus(void) {
                 id payload = [NSJSONSerialization JSONObjectWithData:packet options:0 error:NULL];
                 packet.length = 0;
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    if ([payload isKindOfClass:NSDictionary.class]) [self deliver:payload];
-                    else [self fail:@"Git 引擎返回异常。请重新打开 GitLeaf。"];
+                    if (![payload isKindOfClass:NSDictionary.class]) [self fail:@"Git 引擎返回异常。请重新打开 GitLeaf。"];
+                    else if (payload[@"openProject"]) [self openProject:payload];
+                    else [self deliver:payload];
                 });
             }
         }

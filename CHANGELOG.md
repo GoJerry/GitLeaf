@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 · Project tools
+
+- Open the selected repository through the desktop window, using Explorer or Finder and an interactive terminal. Only a manual terminal request starts a shell.
+- Report launch errors in the workbench and check both menu items with an isolated repository.
+
 ## 1.3.0 · Native desktop windows
 
 - Windows uses WinForms with WebView2. macOS uses AppKit with WKWebView.

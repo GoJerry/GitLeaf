@@ -29,6 +29,9 @@ async function run() {
     if (!Number.isSafeInteger(id) || id < 1) return reply({ id: null, ok: false, error: '无效的请求编号。' });
     try {
       const data = await dispatch(request.name, request.data);
+      // Keep the native discriminator first so the Windows host can forward large
+      // source/diff replies without deserializing them. The host acknowledges launch.
+      if (request.name === 'tool') return reply({ openProject: data.tool, id, root: data.root });
       reply({ id, ok: true, data });
     } catch (e) {
       reply({ id, ok: false, error: requestError(e) });

@@ -2,7 +2,7 @@ import { lstat, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
-import { Library, openTool } from './projects.mjs';
+import { Library } from './projects.mjs';
 import { status } from './status.mjs';
 import { git } from './git.mjs';
 import { diff, stagedHunk } from './diff.mjs';
@@ -114,7 +114,12 @@ export function createDispatcher({ dir = profileDirectory(), pickFolder } = {}) 
       if (name === 'inspect') return await inspect(root, p.kind, p.data);
       if (name === 'diff') return await diff(root, p);
       if (['tree', 'source', 'definitions'].includes(name)) return await browse(root, name, p);
-      if (name === 'tool') return await openTool(root, p.tool);
+      if (name === 'tool') {
+        if (p.id !== library.state.active) throw Error('当前项目已切换，请重新打开菜单。');
+        if (p.tool !== 'folder' && p.tool !== 'terminal') throw Error('不支持该操作。');
+        // Only a revalidated project root can reach the native shell. Never use a renderer path or command.
+        return { tool: p.tool, root };
+      }
       if (name === 'conflict-file') return await conflictFile(root, p.path, await status(root));
       if (name === 'discard-check') return { check: await fingerprint(root, await status(root), p.paths) };
       if (name === 'action') {

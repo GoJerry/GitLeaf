@@ -419,7 +419,8 @@ async function dispatch(act, el) {
       return library('practice', { fresh: true });
     case 'folder':
     case 'terminal':
-      return request('tool', { tool: act });
+      await request('tool', { tool: act });
+      return toast(act === 'folder' ? '已请求系统打开项目文件夹' : '已请求在项目目录打开终端');
     case 'learn':
       return openLearning(el?.dataset.lesson);
   }

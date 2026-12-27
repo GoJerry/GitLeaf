@@ -178,12 +178,55 @@ internal sealed class Desktop : Form
             string line;
             while ((line = await engine.StandardOutput.ReadLineAsync()) != null)
             {
-                if (!closing && view.CoreWebView2.Source == StartPage)
-                    view.CoreWebView2.PostWebMessageAsJson(line);
+                if (closing || view.CoreWebView2.Source != StartPage) continue;
+                if (line.StartsWith("{\"openProject\":", StringComparison.Ordinal))
+                    OpenProject(json.Deserialize<Dictionary<string, object>>(line));
+                else view.CoreWebView2.PostWebMessageAsJson(line);
             }
         }
         catch (Exception) { /* A pipe or the webview can close during shutdown. */ }
         if (!closing && ready) Disconnect();
+    }
+
+    // These messages come only from the private worker after project validation.
+    // Do not inherit the hidden worker's redirected standard handles.
+    async void OpenProject(Dictionary<string, object> message)
+    {
+        long id = Convert.ToInt64(message["id"]);
+        string tool = message["openProject"] as string;
+        string root = message["root"] as string;
+        try
+        {
+            if (String.IsNullOrEmpty(root) || !Path.IsPathRooted(root) || !Directory.Exists(root))
+                throw new DirectoryNotFoundException("找不到项目目录，请重新导入。");
+            var info = new ProcessStartInfo {
+                UseShellExecute = true, WindowStyle = ProcessWindowStyle.Normal, Verb = "open"
+            };
+            if (tool == "folder") info.FileName = root;
+            else if (tool == "terminal")
+            {
+                if (root.StartsWith(@"\\", StringComparison.Ordinal))
+                    throw new IOException("命令提示符需要本地盘符，请先将网络目录映射为驱动器。");
+                info.FileName = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+                info.Arguments = "/d /k";
+                info.WorkingDirectory = root; // Never put a project path in shell code.
+            }
+            else throw new InvalidOperationException("不支持该操作。");
+            // Explorer can reuse an existing window and return no new process handle.
+            using (var child = Process.Start(info))
+            {
+                if (tool == "terminal" && child != null)
+                {
+                    await Task.Delay(150);
+                    if (child.HasExited) throw new IOException("终端启动后立即退出，请检查系统终端设置。");
+                }
+            }
+            Reply(id, true, new { opened = tool }, null);
+        }
+        catch (Exception error)
+        {
+            Reply(id, false, null, (tool == "terminal" ? "无法打开终端。" : "无法打开项目文件夹。") + error.Message);
+        }
     }
 
     async void Disconnect()
