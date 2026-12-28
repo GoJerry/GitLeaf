@@ -129,6 +129,8 @@ module.exports = async function navigation({
     await action('find-word');
     assert.match(await page.locator('#hit-label').innerText(), /^1 \/ /);
     await press('Escape');
+    // Exercise WebKit's automatic word selection even on platforms that do not select it.
+    await token('useStats').evaluate((el) => window.getSelection().selectAllChildren(el));
     await token('useStats').click({ button: 'right' });
     await page.locator('#menu [data-act=jump-usages]').click();
     await visible('.query-row');

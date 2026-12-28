@@ -222,7 +222,15 @@ export function installDefinitionLinks(container, callback) {
     'contextmenu',
     (event) => {
       const token = identifier(event.target);
-      if (token && window.getSelection()?.isCollapsed) jump(token, event);
+      if (!token) return;
+      // macOS WebKit can select the clicked word before dispatching contextmenu.
+      // Preserve the native copy menu for selections extending beyond that word.
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed && (
+        !selection.containsNode(token, true) || selection.toString().trim() !== token.textContent.trim()
+      ))
+        return;
+      jump(token, event);
     },
     { signal }
   );
