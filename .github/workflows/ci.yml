@@ -20,7 +20,7 @@ jobs:
             node: '22'
           - os: windows-2025
             node: '24.24.0'
-          - os: macos-15
+          - os: macos-26
             node: '24.24.0'
           - os: macos-15-intel
             node: '24.24.0'
@@ -53,7 +53,7 @@ jobs:
           node check.cjs chrome
           node site.cjs chrome
       - name: Exercise dialogs, navigation and push previews in WebKit
-        if: matrix.os == 'macos-15'
+        if: matrix.os == 'macos-26'
         working-directory: tests/ui
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
