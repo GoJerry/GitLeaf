@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.6 · Code navigation and push previews
+
+- Open multiple files and revisions in tabs. Each tab remembers its scroll position and search.
+- Find files, symbols and text across a project. Follow imported aliases from a diff to a definition, then return to the original line.
+- Preview outgoing files before pushing. Inspect divergent branches before merging or rebasing, and keep unrelated untracked files when Git can merge safely.
+- Choose a commit identity per repository, switch to dark mode and reopen branch lists faster.
+
 ## 1.3.1 · Project tools
 
 - Open the selected repository through the desktop window, using Explorer or Finder and an interactive terminal. Only a manual terminal request starts a shell.

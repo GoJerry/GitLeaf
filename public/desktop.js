@@ -22,7 +22,11 @@
     const entry = pending.get(message?.id);
     if (!entry) return;
     if (message.ok === true) entry.complete(message.data);
-    else entry.fail(Error(typeof message.error === 'string' ? message.error : 'Git 引擎返回了无效结果。'));
+    else {
+      const error = Error(typeof message.error === 'string' ? message.error : 'Git 引擎返回了无效结果。');
+      if (message.reason === 'push-needs-update') error.reason = message.reason;
+      entry.fail(error);
+    }
   }
 
   function disconnect() {

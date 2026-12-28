@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Text;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -13,6 +14,19 @@ using Microsoft.Web.WebView2.WinForms;
 
 internal sealed class Desktop : Form
 {
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+    void ApplyAppearance(bool dark)
+    {
+        int enabled = dark ? 1 : 0;
+        // Older Windows 10 builds use the previous attribute number.
+        if (DwmSetWindowAttribute(Handle, 20, ref enabled, sizeof(int)) != 0)
+            DwmSetWindowAttribute(Handle, 19, ref enabled, sizeof(int));
+        BackColor = dark ? Color.FromArgb(22, 27, 36) : Color.White;
+        view.DefaultBackgroundColor = BackColor;
+    }
+
     const string Host = "gitleaf.invalid";
     const string StartPage = "https://" + Host + "/index.html";
     const int RequestLimit = 2 * 1024 * 1024;
@@ -146,6 +160,21 @@ internal sealed class Desktop : Form
         catch (Exception error) { Fail(smoke ? error.ToString() : error.Message); }
     }
 
+    // Only for --smoke, using an isolated profile. Exercise the actual
+    // WebView bridge and the native surface without saving a preference.
+    async Task<bool> VerifyAppearance(string theme, Color expected)
+    {
+        string script = "(() => { window.gitLeafTheme.apply('" + theme +
+            "'); return getComputedStyle(document.documentElement).colorScheme === '" + theme + "'; })()";
+        if (await view.CoreWebView2.ExecuteScriptAsync(script) != "true") return false;
+        for (int i = 0; i < 60 && !closing; i++)
+        {
+            if (BackColor == expected && view.DefaultBackgroundColor.ToArgb() == expected.ToArgb()) return true;
+            await Task.Delay(50);
+        }
+        return false;
+    }
+
     async Task VerifyPage()
     {
         for (int i = 0; i < 525 && !closing; i++)
@@ -154,6 +183,12 @@ internal sealed class Desktop : Form
             if (closing || !ready) continue;
             if (await view.CoreWebView2.ExecuteScriptAsync("!!document.querySelector('#diffbody .diff-row')") == "true")
             {
+                if (!await VerifyAppearance("dark", Color.FromArgb(22, 27, 36)) ||
+                    !await VerifyAppearance("light", Color.White))
+                {
+                    Fail("Desktop appearance did not follow the workspace.");
+                    return;
+                }
                 result = 0;
                 Close();
                 return;
@@ -252,6 +287,15 @@ internal sealed class Desktop : Form
             var message = json.Deserialize<Dictionary<string, object>>(raw);
             if (message == null || !message.ContainsKey("id") ||
                 !Int64.TryParse(Convert.ToString(message["id"]), out id) || id < 1 || id > 9007199254740991L) return;
+            if (message["name"] as string == "appearance")
+            {
+                var data = message["data"] as Dictionary<string, object>;
+                string theme = data == null ? "" : data["theme"] as string;
+                if (theme != "dark" && theme != "light") { Reply(id, false, null, "未知的外观模式。"); return; }
+                ApplyAppearance(theme == "dark");
+                Reply(id, true, new { theme }, null);
+                return;
+            }
             if (message["name"] as string == "pick")
             {
                 using (var picker = new FolderBrowserDialog { Description = "选择 Git 项目文件夹" })

@@ -1,5 +1,5 @@
 import { access } from 'node:fs/promises';
-import { appVersion, checkRuntime, createDispatcher, requestError } from './dispatcher.mjs';
+import { appVersion, checkRuntime, createDispatcher, requestFailure } from './dispatcher.mjs';
 
 const requestLimit = 2 * 1024 * 1024;
 
@@ -34,7 +34,7 @@ async function run() {
       if (request.name === 'tool') return reply({ openProject: data.tool, id, root: data.root });
       reply({ id, ok: true, data });
     } catch (e) {
-      reply({ id, ok: false, error: requestError(e) });
+      reply({ id, ...requestFailure(e) });
     }
   }
 

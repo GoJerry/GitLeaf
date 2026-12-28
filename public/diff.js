@@ -136,7 +136,16 @@ function source(row, peer, syntax) {
         cls === 'tag' ||
         (cls === 'key' && !/^["'\x60]/.test(match[0]));
       append(cursor, match.index);
-      append(match.index, end, symbol ? (cls ? cls + ' diff-id' : 'id') : cls);
+      const moduleLink =
+        cls === 'string' &&
+        /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)$/.test(
+          text.slice(Math.max(0, match.index - 50), match.index)
+        );
+      append(
+        match.index,
+        end,
+        moduleLink ? 'string diff-id diff-module' : symbol ? (cls ? cls + ' diff-id' : 'id') : cls
+      );
       cursor = end;
     }
   }
@@ -171,7 +180,19 @@ export function installDefinitionLinks(container, callback) {
     if (!name || !(line > 0)) return;
     event.preventDefault();
     event.stopPropagation();
-    callback({ name, line, side: row.dataset.side === 'left' ? 'left' : 'right' });
+    const prefix = document.createRange();
+    prefix.setStart(token.closest('.diff-source'), 0);
+    prefix.setEndBefore(token);
+    const column = prefix.toString().length + 1 + token.textContent.length - name.length;
+    callback({
+      name,
+      line,
+      column,
+      moduleLink: token.classList.contains('diff-module'),
+      side: row.dataset.side === 'left' ? 'left' : 'right',
+      usages: event.shiftKey || event.key === 'F7',
+      context: event.type === 'contextmenu' ? token : null,
+    });
   };
   container.addEventListener(
     'mouseover',
@@ -197,11 +218,21 @@ export function installDefinitionLinks(container, callback) {
     },
     { signal, capture: true }
   );
+  container.addEventListener(
+    'contextmenu',
+    (event) => {
+      const token = identifier(event.target);
+      if (token && window.getSelection()?.isCollapsed) jump(token, event);
+    },
+    { signal }
+  );
   document.addEventListener(
     'keydown',
     (event) => {
       if (event.key === 'Control' || event.key === 'Meta') modifier(true);
-      if (event.key !== 'F12' || event.repeat || event.defaultPrevented) return;
+      const command = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b';
+      const usages = event.altKey && event.key === 'F7';
+      if (!(command || usages || event.key === 'F12') || event.repeat || event.defaultPrevented) return;
       if (event.target !== document.body && !container.contains(event.target)) return;
       const focus = window.getSelection()?.focusNode;
       const cursor = identifier(focus?.nodeType === Node.TEXT_NODE ? focus.parentElement : focus);
@@ -249,7 +280,11 @@ const PAGE = 400;
 const WINDOW = 240;
 const LINE_HEIGHT = 24;
 
-export function renderDiff(container, result, { layout = 'split', wrap = false, onChange, onDefinition } = {}) {
+export function renderDiff(
+  container,
+  result,
+  { layout = 'split', wrap = false, onChange, onDefinition } = {}
+) {
   const unified = layout === 'unified';
   const { items, count } = align(result.rows, unified);
   const expanded = new Set();
@@ -328,7 +363,8 @@ export function renderDiff(container, result, { layout = 'split', wrap = false, 
   function selectBlock(index) {
     current = index;
     for (const line of view.querySelectorAll('.diff-current')) line.classList.remove('diff-current');
-    for (const line of view.querySelectorAll('[data-block="' + current + '"]')) line.classList.add('diff-current');
+    for (const line of view.querySelectorAll('[data-block="' + current + '"]'))
+      line.classList.add('diff-current');
   }
   view.addEventListener('click', (event) => {
     const line = event.target.closest('.diff-row[data-block]');
@@ -400,7 +436,10 @@ export function renderDiff(container, result, { layout = 'split', wrap = false, 
       : Math.floor(index / PAGE) * PAGE;
     end = Math.min(visible.length, start + (virtual ? WINDOW : PAGE));
     const slice = visible.slice(start, end);
-    const chars = slice.reduce((total, v) => total + (v.left?.text.length || 0) + (v.right?.text.length || 0), 0);
+    const chars = slice.reduce(
+      (total, v) => total + (v.left?.text.length || 0) + (v.right?.text.length || 0),
+      0
+    );
     if (start) slice.unshift(virtual ? { space: offsets[start] } : { page: start - 1 });
     if (end < visible.length)
       slice.push(virtual ? { space: offsets[visible.length] - offsets[end] } : { page: end });

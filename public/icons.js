@@ -1,5 +1,8 @@
 // Lucide 0.511.0 · see LICENSE-lucide
 const icons={
+ "sun": "<circle cx=\"12\" cy=\"12\" r=\"4.4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5\"/>",
+ "moon": "<path d=\"M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z\"/>",
+ "appearance-system": "<rect x=\"2.5\" y=\"3.5\" width=\"19\" height=\"13\" rx=\"2.2\"/><path d=\"M8 20.5h8m-4-4v4\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path fill=\"currentColor\" stroke=\"none\" d=\"M12 7a3 3 0 0 1 0 6z\"/>",
  "archive": "<rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/>",
  "arrow-down": "<path d=\"M12 5v14\"/><path d=\"m19 12-7 7-7-7\"/>",
  "arrow-down-to-line": "<path d=\"M12 17V3\"/><path d=\"m6 11 6 6 6-6\"/><path d=\"M19 21H5\"/>",

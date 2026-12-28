@@ -176,6 +176,86 @@ kbd {
   overflow-wrap: anywhere;
   margin-top: 6px;
 }
+.pull-review .dlg-body > * {
+  flex: none;
+}
+.pull-summary {
+  background: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 13px;
+}
+.pull-line {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+}
+.pull-line + .pull-line {
+  border-top: 1px solid var(--line);
+}
+.pull-line svg,
+.pull-choices button > svg:first-child {
+  color: var(--blue);
+}
+.pull-line b {
+  overflow-wrap: anywhere;
+}
+.pull-line span,
+.pull-line code,
+.pull-choices small {
+  color: #62708b;
+  font-size: 12px;
+}
+.pull-line strong {
+  text-align: right;
+  min-width: 92px;
+  font-weight: 500;
+}
+.pull-choices {
+  display: grid;
+  gap: 10px;
+}
+.pull-choices button {
+  white-space: normal;
+  text-align: left;
+  padding: 12px 14px;
+  gap: 12px;
+  border-radius: 9px;
+}
+.pull-choices button:hover:not(:disabled),
+.pull-choices button:focus-visible {
+  border-color: #9cb8ff;
+  background: #f5f8ff;
+}
+.pull-choices span {
+  flex: 1;
+}
+.pull-choices small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+}
+.pull-choices em {
+  display: inline-block;
+  margin-left: 9px;
+  font-size: 11px;
+  color: var(--green);
+  background: #e2f6ed;
+  font-style: normal;
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+@media (max-width: 510px) {
+  .pull-line {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 6px;
+  }
+  .pull-line code {
+    grid-column: 1 / 3;
+  }
+}
 .about-links a {
   color: var(--muted);
   text-decoration: none;

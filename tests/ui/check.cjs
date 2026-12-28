@@ -9,7 +9,7 @@ async function check() {
   const engine = process.argv[2] || 'webkit';
   assert.ok(['chrome', 'webkit'].includes(engine), 'Choose chrome or webkit');
   await import('../environment.mjs');
-  const { appVersion, createDispatcher, requestError } = await import('../../server/dispatcher.mjs');
+  const { appVersion, createDispatcher, requestFailure } = await import('../../server/dispatcher.mjs');
   const dir = await mkdtemp(join(await realpath(tmpdir()), 'gitleaf-browser-'));
   const dispatch = createDispatcher({ dir, pickFolder: async () => ({ path: dir }) });
   const origin = 'https://gitleaf.invalid';
@@ -37,6 +37,9 @@ async function check() {
       return route.abort();
     });
     const calls = [];
+    const gates = Object.create(null);
+    const reads = [];
+    const appearances = [];
     const tools = [];
     let simulateFailure = false;
     await page.exposeBinding('callDesktop', async ({ frame }, { id, name, data }) => {
@@ -44,8 +47,14 @@ async function check() {
       assert.equal(frame.url(), index);
       assert.ok(Number.isSafeInteger(id) && id > 0);
       calls.push(name);
+      if (name === 'inspect') reads.push({ kind: data.kind, ...data.data });
+      if (name === 'appearance') {
+        appearances.push(data);
+        return { id, ok: true, data: {} };
+      }
       try {
         const result = await dispatch(name, data);
+        if (gates[name]) await gates[name];
         if (name === 'tool') {
           tools.push(result);
           if (simulateFailure) throw Error('系统拒绝打开终端');
@@ -53,7 +62,7 @@ async function check() {
         }
         return { id, ok: true, data: result };
       } catch (e) {
-        return { id, ok: false, error: requestError(e) };
+        return { id, ...requestFailure(e) };
       }
     });
     await page.addInitScript((engine) => {
@@ -103,10 +112,88 @@ async function check() {
     };
     const submit = () => dialog.locator('button[type="submit"]').click();
     const diff = () => page.locator('#diffbody .diff-row').first().waitFor();
+    const branchSync = () => require('./branch-sync.cjs')({ dir, dispatch, page, dialog, action, submit, close, tool });
+    const pushUI = () => require('./push.cjs')({ dir, dispatch, page, dialog, action, submit, close, engine, reads });
+    const appearanceUI = () => require('./appearance.cjs')({
+      page, dialog, action, nav, open, close, submit, diff, dispatch, reads, appearances, engine,
+    });
+    const navigation = () => require('./navigation.cjs')({ page, nav, action, dispatch, engine, calls, diff, errors, gates });
+    if (process.argv.includes('--nav-only')) {
+      await navigation();
+      return;
+    }
+    if (process.argv.includes('--appearance-only')) {
+      await appearanceUI();
+      assert.deepEqual(errors, []);
+      return;
+    }
+    if (process.argv.includes('--push-only')) {
+      await pushUI();
+      assert.deepEqual(errors, []);
+      return;
+    }
+    if (process.argv.includes('--sync-only')) {
+      await branchSync();
+      assert.deepEqual(errors, []);
+      return;
+    }
+    await navigation();
+    await page.reload();
+    await diff();
+    await appearanceUI();
     const boot = await dispatch('boot');
     const project = boot.projects.find((item) => item.id === boot.active);
     assert.equal(project.demo, true);
     assert.deepEqual(tools, []);
+    const who = page.locator('.commit-who');
+    const accountRow = (label) => dialog.locator('.who-item').filter({ hasText: label });
+    const use = async (label) => {
+      await accountRow(label).locator('[data-act="account-apply"]').click();
+      await dialog.locator('.who-preview').waitFor();
+      assert.ok((await dialog.innerText()).includes(project.name));
+    };
+    await open('accounts');
+    await action('account-copy');
+    await dialog.locator('input[name=label]').fill('企业测试');
+    await submit();
+    await accountRow('企业测试').waitFor();
+    await action('account-add');
+    await dialog.locator('input[name=label]').fill('GitHub <personal>');
+    await dialog.locator('input[name=name]').fill('Test User');
+    await dialog.locator('input[name=email]').fill('123+personal@users.noreply.github.com');
+    await submit();
+    await accountRow('GitHub <personal>').waitFor();
+    assert.equal((await dispatch('status', { id: project.id })).identity.name, 'GitLeaf');
+    assert.ok(await accountRow('企业测试').locator('.who-match').isVisible());
+    await use('GitHub <personal>');
+    await close();
+    assert.ok((await who.innerText()).includes('GitLeaf'));
+    await open('accounts');
+    await use('GitHub <personal>');
+    await submit();
+    await dialog.waitFor({ state: 'hidden' });
+    await who.filter({ hasText: 'Test User' }).waitFor();
+    await open('accounts');
+    await accountRow('GitHub <personal>').locator('[data-act="account-edit"]').click();
+    await dialog.locator('input[name=label]').fill('个人账号');
+    await submit();
+    await accountRow('个人账号').waitFor();
+    assert.ok(await accountRow('个人账号').locator('.who-match').isVisible());
+    await action('account-inherit');
+    await dialog.locator('.who-preview').waitFor();
+    await close();
+    await page.locator('#bar [data-act=settings]').click();
+    await dialog.locator('[data-act=accounts]').click();
+    await accountRow('个人账号').waitFor();
+    await accountRow('个人账号').locator('[data-act="account-remove"]').click();
+    await submit();
+    await accountRow('个人账号').waitFor({ state: 'detached' });
+    await dialog.locator('.who-now').filter({ hasText: 'Test User' }).waitFor();
+    await use('企业测试');
+    await submit();
+    await dialog.waitFor({ state: 'hidden' });
+    await who.filter({ hasText: 'GitLeaf' }).waitFor();
+    await diff();
     for (const name of ['folder', 'terminal']) {
       await tool(name);
       await page.locator('#toast:visible').filter({ hasText: name === 'folder' ? '项目文件夹' : '终端' }).waitFor();
@@ -215,6 +302,8 @@ async function check() {
     await staged(0);
     await nav('history');
     await page.locator('.timeline').filter({ hasText: 'GitLeaf UI local commit' }).waitFor();
+    await branchSync();
+    await pushUI();
     assert.deepEqual(tools.map(({ tool }) => tool), ['folder', 'terminal', 'terminal']);
     assert.equal(calls[0], 'boot');
     assert.ok(calls.includes('pick'));
@@ -240,7 +329,7 @@ async function check() {
       'GitLeaf',
       appVersion,
       engine,
-      'passed project tools, errors, dialogs, navigation, history, branches, tags, stash, stage and commit'
+      'passed account management, project tools, errors, dialogs, navigation, history, branches, tags, stash, stage and commit'
     );
   } finally {
     await browser?.close();

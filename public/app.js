@@ -8,6 +8,8 @@ import {
   ib,
   entry,
   api,
+  appearanceButton,
+  appearanceMenu,
   empty,
   loading,
   note,
@@ -20,9 +22,11 @@ import {
   confirmAction,
   short,
 } from './ui.js';
-import { S, A, request, inspect } from './state.js';
+import { S, A, request } from './state.js';
+import { cachedBranches, readBranches, updateRefs, invalidateRefs } from './refs.js';
 import { drawChanges, workspaceAction, contextFile, destroyDiff } from './workspace.js';
-import { drawPage, pageAction, history, displayDetail } from './pages.js';
+import { drawPage, updateBranchPanels, pageAction, history, displayDetail } from './pages.js';
+import { accountAction, accountButton } from './accounts.js';
 import { dialogAction, openLearning, conflict, openImport, settings, sync } from './dialogs.js';
 import { codeAction, codeKey, enterBrowser, refreshCode, leaveCode, definition, trailButtons } from './code.js';
 
@@ -42,6 +46,7 @@ const guard =
       .then(() => fn(...args))
       .catch(showError);
 let seq = 0,
+  pendingStatus,
   lastRefresh = 0,
   locale = [];
 function chrome() {
@@ -60,7 +65,7 @@ function chrome() {
             'pull',
             '<b class="word">拉取</b>' + (s.behind ? `<span>${s.behind}</span>` : ''),
             'arrow-down',
-            '拉取远端更新（仅快进）',
+            '拉取远端更新，分叉时先选择处理方式',
             'sync-btn'
           ) +
           btn(
@@ -75,6 +80,8 @@ function chrome() {
         : ''
     }
     ${btn('learn', '<span class="word">学习中心</span>' + (!S.progress.length ? '<i></i>' : ''), 'book-open', '学习中心  F1', 'tutor')}
+    ${accountButton()}
+    ${appearanceButton(S.settings.theme)}
     ${ib('settings', 'settings', '设置')}
   `;
   $('#nav').innerHTML =
@@ -90,7 +97,9 @@ function chrome() {
         )
       )
       .join('') +
-    `<i class="grow"></i><div class="row nav-right">${S.view === 'changes' || S.detail ? trailButtons(true) : ''}${S.project?.demo ? btn('demo-info', '练习项目', 'graduation-cap', '本机练习仓库 · 查看说明', 'demo') : ''}
+    `<i class="grow"></i><div class="row nav-right">${S.view === 'changes' || S.detail ? trailButtons(true) : ''}
+    ${s ? btn('project-search', `<span>全局搜索</span><kbd>${primaryKey} ⇧ F</kbd>`, 'search', `在项目中搜索代码  ${primaryKey} + Shift + F`, 'project-search') : ''}
+    ${S.project?.demo ? btn('demo-info', '练习项目', 'graduation-cap', '本机练习仓库 · 查看说明', 'demo') : ''}
     ${btn('import', '导入项目', 'plus', '导入、初始化或克隆项目', 'optional')}
     <i class="sep"></i>${ib('refresh', 'refresh-cw', `刷新  ${primaryKey} + R`)}</div>`;
   const b = $('#banner');
@@ -147,9 +156,32 @@ function projectMenu(el) {
   );
 }
 async function quickBranches(el) {
-  const data = await inspect('branches');
-  if (!el.isConnected) return;
-  S.branchData = data;
+  const popup = $('#menu');
+  if (!popup.hidden && popup.source === el) return closeMenu();
+  const data = cachedBranches(true);
+  if (data) showBranches(el, data);
+  if (cachedBranches()) return;
+  if (!data) menu(el, '<div class="menu-label" role="status">正在读取本地分支…</div>');
+  const label = popup.querySelector('.menu-label');
+  if (data && label) label.textContent = '本地分支 · 正在更新';
+  try {
+    const latest = await readBranches();
+    if (S.view === 'branches' && !S.detail && latest !== data) updateBranchPanels(latest);
+    if (!el.isConnected || popup.hidden || popup.source !== el || !label?.isConnected) return;
+    if (latest === data) {
+      label.textContent = '本地分支';
+      return;
+    }
+    const focus = popup.contains(document.activeElement) ? document.activeElement.dataset.name : null;
+    closeMenu();
+    showBranches(el, latest);
+    if (focus) [...popup.querySelectorAll('[data-name]')].find((b) => b.dataset.name === focus)?.focus();
+  } catch (error) {
+    if (label?.isConnected && popup.source === el) closeMenu();
+    throw error;
+  }
+}
+function showBranches(el, data) {
   menu(
     el,
     entry('branch-create', '新建分支', 'git-branch-plus', '', 'link') +
@@ -219,6 +251,7 @@ async function library(name, data) {
   );
   const changed = S.active !== info.active;
   Object.assign(S, info);
+  window.gitLeafTheme.save(S.settings.theme);
   document.documentElement.style.setProperty('--code-size', (S.settings.fontSize || 14) + 'px');
   if (changed) {
     Object.assign(S, {
@@ -226,7 +259,6 @@ async function library(name, data) {
       view: 'changes',
       history: {},
       detail: null,
-      branchData: null,
       query: '',
       filter: 'all',
       path: '',
@@ -248,8 +280,9 @@ function resetPanel() {
   S.query = '';
   S.collapsed.clear();
 }
-async function refresh(force = false) {
+async function refresh(force = false, manual = false) {
   const id = ++seq;
+  if (force || manual) invalidateRefs();
   closeMenu();
   if (!S.project) {
     resetPanel();
@@ -268,10 +301,13 @@ async function refresh(force = false) {
     resetPanel();
     $('#main').innerHTML = loading('正在读取仓库…');
   }
+  const checking = request('status');
+  pendingStatus = checking;
   try {
-    const state = await request('status');
+    const state = await checking;
     if (id !== seq) return;
     S.status = state;
+    updateRefs(state);
     lastRefresh = Date.now();
     chrome();
     if (S.view === 'browse') return refreshCode();
@@ -280,6 +316,7 @@ async function refresh(force = false) {
     return drawPage(S.view, id);
   } catch (e) {
     if (id !== seq) return;
+    invalidateRefs();
     S.status = null;
     chrome();
     $('#main').innerHTML = empty(
@@ -289,6 +326,8 @@ async function refresh(force = false) {
       btn('refresh', '重试', 'refresh-cw', '', 'border') +
         btn('import', '导入其他项目', 'folder-open', '', 'primary')
     );
+  } finally {
+    if (pendingStatus === checking) pendingStatus = null;
   }
 }
 async function navigate(view, options) {
@@ -296,8 +335,13 @@ async function navigate(view, options) {
   closeMenu();
   if (view === 'import') return openImport();
   if (view === 'settings') return settings();
+  if (view === 'accounts') return accountAction('accounts');
   if (view === 'sync' && S.status) return sync();
   if (!S.status) return openImport();
+  if (view === 'branches' && S.view === view && !S.detail && $('#branch-filter') && cachedBranches()) {
+    updateBranchPanels(cachedBranches());
+    return;
+  }
   if (view === 'browse') return S.view === 'browse' ? refreshCode() : enterBrowser();
   ++seq;
   resetPanel();
@@ -312,21 +356,29 @@ async function run(action, data = {}, options = {}) {
   let result;
   try {
     ++seq;
-    result = await task('Git 正在执行操作…', () =>
+    result = await task(action === 'pull-preview' ? '正在获取远端并检查分支…' : 'Git 正在执行操作…', () =>
       request('action', { action, data, stamp: S.status.stamp, check: options.check })
     );
   } catch (e) {
-    await refresh();
-    if (S.status?.files.some((f) => f.conflict) && !['resolve', 'resolve-text', 'stage'].includes(action)) {
+    await refresh(false, true);
+    const paused = action === 'pull-integrate' && S.status?.operation;
+    if (paused || (S.status?.files.some((f) => f.conflict) && !['resolve', 'resolve-text', 'stage'].includes(action))) {
       await navigate('changes');
       toast(friendly(e), true);
       return false;
     }
     throw e;
   }
-  if (dlg.open) dlg.close();
   S.status = result.state;
+  updateRefs(result.state, !fast && !['ignore-file', 'identity', 'resolve-text'].includes(action));
   lastRefresh = Date.now();
+  if (action === 'pull-preview') {
+    chrome();
+    return result.preview;
+  }
+  // Closing a commit-and-push dialog while the commit runs cancels the subsequent network write.
+  const proceed = !options.originForm || (dlg.open && options.originForm.isConnected);
+  if (dlg.open) dlg.close();
   if (action === 'commit') S.draft = '';
   if (!options.silent) toast(result.message);
   if (fast) {
@@ -353,7 +405,7 @@ async function run(action, data = {}, options = {}) {
         : 'changes');
     await navigate(next, next === 'history' ? S.history : undefined);
   }
-  return true;
+  return proceed;
 }
 let prefsQueue = Promise.resolve();
 function pref(changes) {
@@ -361,6 +413,11 @@ function pref(changes) {
     if (!S.progress.includes(changes.lesson)) S.progress.push(changes.lesson);
     $('.tutor i')?.remove();
   } else Object.assign(S.settings, changes);
+  if (changes.theme) {
+    window.gitLeafTheme.save(changes.theme);
+    const toggle = $('#bar .appearance-toggle');
+    if (toggle) toggle.outerHTML = appearanceButton(changes.theme);
+  }
   prefsQueue = prefsQueue.then(() => api('prefs', changes)).catch(showError);
   return prefsQueue;
 }
@@ -391,9 +448,22 @@ async function dispatch(act, el) {
     return;
   }
   if (S.busy) return;
+  // A refresh can replace the toolbar and change the checkout. Wait only
+  // for its status reply, never the diff, before opening a ref-based view.
+  if (pendingStatus && (['quick-branches', 'merge', 'rebase', 'compare', 'push', 'commit-push', 'pull'].includes(act) ||
+      (act === 'nav' && el.dataset.id === 'branches'))) {
+    const project = S.active, id = seq;
+    try { await pendingStatus; } catch { return; } // refresh displays the error
+    if (S.busy || project !== S.active || !S.status || id !== seq) return;
+    if (act === 'quick-branches') el = $('#bar .branch');
+  }
   switch (act) {
     case 'nav':
       return navigate(el.dataset.id);
+    case 'appearance':
+      return appearanceMenu(el, S.settings.theme);
+    case 'set-appearance':
+      return pref({ theme: el.dataset.themeMode });
     case 'projects':
       return projectMenu(el);
     case 'quick-branches':
@@ -412,7 +482,7 @@ async function dispatch(act, el) {
     case 'tools':
       return toolsMenu(el);
     case 'refresh':
-      return refresh();
+      return refresh(false, true);
     case 'practice':
       return library('practice', {});
     case 'practice-new':
@@ -424,6 +494,7 @@ async function dispatch(act, el) {
     case 'learn':
       return openLearning(el?.dataset.lesson);
   }
+  if (act === 'accounts' || act.startsWith('account-')) return accountAction(act, el);
   if (await codeAction(act, el)) return;
   if (await pageAction(act, el)) return;
   if (await dialogAction(act, el)) return;

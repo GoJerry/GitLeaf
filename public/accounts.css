@@ -1,0 +1,206 @@
+#bar .profile-button {
+  max-width: min(142px, 12vw);
+  min-width: 34px;
+}
+#bar .profile-button svg,
+.commit-who svg {
+  color: var(--blue);
+}
+.commit-who {
+  display: flex;
+  max-width: 100%;
+  min-height: 24px;
+  margin: 5px 0 0;
+  padding: 3px 4px;
+  color: #62708b;
+  font-size: 12px;
+}
+.commit-who svg {
+  width: 14px;
+  height: 14px;
+}
+.commit-who + .commit-action {
+  margin-top: 6px;
+}
+.who-dialog .dlg-body > * {
+  flex: none;
+}
+.who-now {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid #dce7ff;
+  background: #f5f8ff;
+}
+.who-now > .row:first-child {
+  color: #44536f;
+}
+.who-now svg,
+.who-target svg {
+  color: var(--blue);
+}
+.who-now .row + .row {
+  flex-wrap: wrap;
+}
+.who-now .who-links {
+  gap: 0;
+}
+.who-now .who-links button {
+  padding: 5px 7px;
+}
+.who-scope,
+.who-match {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
+  font-size: 12px;
+  border-radius: 5px;
+  padding: 2px 7px;
+  color: #2756bc;
+  background: #e5edff;
+}
+.who-match {
+  color: #087a52;
+  background: #e4f6ee;
+}
+.who-details {
+  flex: 1 1 180px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.who-details b {
+  font-size: 15px;
+}
+.who-details small,
+.who-saved h3 small,
+.who-address,
+.who-target small {
+  display: block;
+  font-size: 12px;
+  color: #63708a;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.who-saved > .row {
+  margin-bottom: 4px;
+}
+.who-saved h3 small {
+  display: inline;
+  padding-left: 4px;
+}
+.who-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+}
+.who-item + .who-item {
+  border-top: 1px solid var(--line);
+}
+.who-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: var(--tint);
+  color: #305fcf;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 50%;
+}
+.who-item:nth-child(odd) .who-avatar {
+  background: #e5f5f0;
+  color: #137463;
+}
+.who-address {
+  margin-top: 3px;
+}
+.who-actions {
+  gap: 2px;
+}
+.who-actions .border {
+  min-height: 29px;
+  padding: 4px 12px;
+  margin-right: 5px;
+  color: var(--blue);
+}
+.who-empty {
+  padding: 20px 10px;
+  text-align: center;
+  color: var(--muted);
+}
+.who-info,
+.who-target {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.who-target small {
+  margin-top: 3px;
+}
+.who-info {
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  color: #65728a;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.who-info svg,
+.who-target svg {
+  margin-top: 2px;
+}
+.who-info b {
+  color: #465574;
+}
+.who-info p {
+  margin-top: 2px;
+}
+.who-preview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 18px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--faint);
+}
+.who-preview > span:nth-child(odd) {
+  color: var(--muted);
+}
+.who-preview > span:nth-child(n + 3) {
+  color: var(--blue);
+}
+@media (max-width: 1220px) {
+  #bar .profile-button {
+    width: 34px;
+    padding-inline: 0;
+  }
+  #bar .profile-button span {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  #bar .profile-button {
+    display: none;
+  }
+  .who-item {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .who-item .who-actions {
+    width: 100%;
+    padding-left: 42px;
+  }
+  .who-item .who-actions .border {
+    margin-right: auto;
+  }
+  .who-now {
+    padding: 12px;
+  }
+}

@@ -88,6 +88,12 @@ async function sides(root, mode, path, oldPath, from, to) {
     if ((from && a?.type !== 'commit') || b?.type !== 'commit') throw new Error('找不到指定的提交。');
     return [left, right];
   }
+  if (mode === 'push-staged') {
+    if (typeof from !== 'string' || (from && !id.test(from))) throw Error('请选择有效的对比版本。');
+    const [base, left, right] = await objects(root, [from, from && from + ':' + oldPath, ':0:' + path]);
+    if (from && base?.type !== 'commit') throw Error('找不到对应的远端提交。');
+    return [left, right];
+  }
   if (mode === 'staged') return objects(root, ['HEAD:' + oldPath, ':0:' + path]);
   if (mode !== 'working' && mode !== 'unstaged') throw new Error('未知的对比方式。');
   // After a staged rename, the index already uses the new name. In a conflict stage 2 is ours.

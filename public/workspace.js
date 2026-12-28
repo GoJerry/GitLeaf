@@ -1,3 +1,4 @@
+import { accountButton } from './accounts.js';
 import { primaryKey, altKey } from './keys.js';
 import {
   $,
@@ -111,6 +112,7 @@ function editor() {
   return `<div class="commit-panel">
     <div class="row commit-label"><b>提交说明</b><i class="grow"></i><button type="button" data-act="review-staged" title="切换查看所有已暂存的文件" class="muted">已暂存 <strong>${n}</strong> / ${S.status.files.length}</button>${help('commit')}</div>
     <textarea id="message" placeholder="${n ? '填写提交说明…' : '勾选要提交的文件，再填写提交说明…'}" maxlength="100000" aria-label="提交说明" spellcheck="false">${esc(S.draft)}</textarea>
+    ${accountButton(true)}
     <div class="commit-action">
       ${btn('commit', '提交' + (n ? ' (' + n + ')' : '') + `<kbd>${primaryKey} + Enter</kbd>`, 'git-commit-horizontal', '提交已暂存的文件到本地仓库', 'primary grow', !n || S.status.operation ? 'disabled' : '')}
       ${ib('commit-menu', 'chevron-down', '更多提交方式', 'primary')}

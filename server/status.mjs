@@ -2,6 +2,7 @@ import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { git } from './git.mjs';
+import { readIdentity } from './identity.mjs';
 
 const markers = [
   ['rebase-merge', 'rebase'],
@@ -24,7 +25,7 @@ async function currentOperation(root) {
 }
 
 export async function status(root) {
-  const [raw, operation] = await Promise.all([
+  const [raw, operation, identity] = await Promise.all([
     git(root, [
       '--no-optional-locks',
       'status',
@@ -35,8 +36,9 @@ export async function status(root) {
       '--renames',
     ]),
     currentOperation(root),
+    readIdentity(root),
   ]);
-  const result = { branch: '', head: '', upstream: '', ahead: 0, behind: 0, operation, files: [] };
+  const result = { branch: '', head: '', upstream: '', ahead: 0, behind: 0, operation, identity, files: [] };
   const rows = raw.split('\0');
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
@@ -80,6 +82,6 @@ export async function status(root) {
       submodule: type !== '?' && parts[2][0] === 'S',
     });
   }
-  result.stamp = createHash('sha256').update(raw).update(operation).digest('hex');
+  result.stamp = createHash('sha256').update(raw).update(operation).update(JSON.stringify(identity)).digest('hex');
   return result;
 }

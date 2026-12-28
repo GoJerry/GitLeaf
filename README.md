@@ -5,7 +5,7 @@
   <a href="https://gojerry.github.io/GitLeaf/?lang=en">Website</a> ·
   <a href="https://gojerry.github.io/GitLeaf/?lang=en#demo">Try online</a> ·
   <a href="#team-services">Team services</a> ·
-  <a href="https://github.com/GoJerry/GitLeaf/releases/tag/v1.3.1">Download v1.3.1</a> ·
+  <a href="https://github.com/GoJerry/GitLeaf/releases/tag/v1.3.6">Download v1.3.6</a> ·
   <a href="docs/guide.en.md">Make your first commit</a> ·
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="#community">Community</a>
@@ -31,17 +31,19 @@ If GitLeaf helped you review a change, click **Star** at the top of the [GitHub 
 
 ## Get GitLeaf
 
-**[GitLeaf v1.3.1](https://github.com/GoJerry/GitLeaf/releases/tag/v1.3.1)** opens in its own desktop window. It uses private pipes for Git operations, with no local HTTP listener, browser or terminal on startup. Open the project folder or start a terminal in the current repository from the **More** menu.
+**New in 1.3.6** · Search a project with Ctrl+Shift+F (⌘⇧F on Mac) and follow calls across tabs. Switch to dark mode, choose a commit identity per repository and review outgoing files before pushing.
+
+**[GitLeaf v1.3.6](https://github.com/GoJerry/GitLeaf/releases/tag/v1.3.6)** opens in its own desktop window. It uses private pipes for Git operations, with no local HTTP listener, browser or terminal on startup. Open the project folder or start a terminal in the current repository from the **More** menu.
 
 Install [Git 2.38+](https://git-scm.com/downloads) first. **Choose the portable package** to get Node.js included, or use the lightweight app with your existing [Node.js 22+](https://nodejs.org/).
 
 | System | Portable · Node.js included | Lightweight · system Node.js |
 | --- | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-Windows-x64.zip) | [GitLeaf.exe](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf.exe) |
-| macOS · Apple Silicon | [Mac ARM64 ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-arm64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-universal.zip) |
-| macOS · Intel | [Mac x64 ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-x64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/GitLeaf-macOS-universal.zip) |
+| Windows x64 | [Windows ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.6/GitLeaf-Windows-x64.zip) | [GitLeaf.exe](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.6/GitLeaf.exe) |
+| macOS · Apple Silicon | [Mac ARM64 ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.6/GitLeaf-macOS-arm64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.6/GitLeaf-macOS-universal.zip) |
+| macOS · Intel | [Mac x64 ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.6/GitLeaf-macOS-x64.zip) | [Universal ZIP](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.6/GitLeaf-macOS-universal.zip) |
 
-Extract the entire ZIP. Windows requires the WebView2 Runtime. Keep the `runtime` folder next to `GitLeaf.exe`. On macOS 13.5+ (12+ for the lightweight build) open `GitLeaf.app`. Windows builds are unsigned. Mac builds are ad hoc signed and have no Apple notarization. Your OS may warn or block launch. Check the [SHA-256 sums](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.1/SHA256SUMS.txt) or review and run the source locally.
+Extract the entire ZIP. Windows requires the WebView2 Runtime. Keep the `runtime` folder next to `GitLeaf.exe`. On macOS 13.5+ (12+ for the lightweight build) open `GitLeaf.app`. Windows builds are unsigned. Mac builds are ad hoc signed and have no Apple notarization. Your OS may warn or block launch. Check the [SHA-256 sums](https://github.com/GoJerry/GitLeaf/releases/download/v1.3.6/SHA256SUMS.txt) or review and run the source locally.
 
 ### Build the native desktop app from source
 
@@ -61,7 +63,7 @@ npm start
 2. Ctrl-click `useStats` (⌘-click on Mac), then `getStats`. Use Alt+← (⌥+← on Mac) twice to find your way back.
 3. Return to **工作区**. Two files are already staged. Review them, type a message and choose **提交**. Open **提交历史** to see the new local commit.
 
-![File tree, full source and function outline in GitLeaf](docs/images/code.png)
+![Project search and source tabs in dark mode](docs/images/code.png)
 
 ## Daily work
 
@@ -71,6 +73,51 @@ npm start
 - **Trace** a change through the working tree, index or a historical snapshot. Definition lookup uses lightweight heuristics. Dynamic calls and generated code may have no result or several candidates.
 - **Collaborate** with fetch, fast-forward pull, push, merge, rebase, conflict resolution, cherry-pick, stash and tags.
 - **Recover** with revert, reset and backup branches. Open the learning center with F1 for ten guided lessons, diagrams, quizzes and Git equivalents.
+
+## Source tabs and project search
+
+Open files from the tree or follow a call from a diff. Each tab remembers its scroll position and find state. The working tree, index and different commits of the same file get distinct tabs. Right-click a tab for bulk actions or middle-click to close it.
+
+| Action | Windows | macOS |
+| --- | --- | --- |
+| Find a file by partial name or `Dashboard.tsx:12` | Ctrl+P | ⌘P |
+| Find text in the current project snapshot | Ctrl+Shift+F | ⌘⇧F |
+| Find a function or type in the project | Ctrl+T | ⌘T |
+| Follow a definition | Ctrl+click, Ctrl+B or F12 | ⌘+click, ⌘B or F12 |
+| Find occurrences of a name | Shift+F12 | ⇧F12 |
+| Navigate back or forward | Alt+← / → | ⌥← / → |
+| Switch tabs in either direction | Ctrl+Tab, Ctrl+Shift+Tab | Control+Tab, Control+⇧Tab |
+| Close or reopen a tab | Ctrl+W, Ctrl+Shift+T | ⌘W, ⌘⇧T |
+
+Search supports literal text, case sensitivity, whole words and filters such as `src/` or `*.py,*.ts`. Use F4 and Shift+F4 to move between results. For in-file search press Ctrl+F (⌘F on Mac), then F3 or Shift+F3. Press F5 to pick up external changes.
+
+Definition lookup uses imports, declarations and the clicked location. Dynamic calls can require choosing a candidate. Occurrences are whole-word matches and can include comments and unrelated namesakes. Working tree searches include non-ignored untracked files. The reader skips links, binary files, non-UTF-8 text and files larger than 2 MiB. Project search returns up to 500 hits and indicates when it reaches a processing limit.
+
+## Appearance and branches
+
+Use the appearance button in the top right to choose Light, Dark, or System. In Settings → Appearance, preview a theme and cancel to restore the previous colors. Your choice is stored locally and applies to all projects.
+
+The branch menu, branch list, and merge dialog share a short-lived snapshot for the current project. Press F5 to refresh after changing branches or remotes in another tool. When your branch is ahead, GitLeaf can prepare the file list using local tracking refs without contacting the remote.
+
+## Reviewing a push
+
+Choose **Push** to review the destination and the net file changes across the outgoing commits. Search by path, filter by status, or select a file to inspect its diff. The commit list also shows intermediate changes, including files added and later removed. Filtering only changes the view. Git pushes complete commits.
+
+A regular push excludes staged and unstaged edits. **Commit and push** includes previous commits and the current index, respecting partial staging. For a new remote branch, the list shows the resulting branch snapshot. GitLeaf prefers the local tracking tip, offers a read-only remote check and verifies the destination before publishing.
+
+## Pulling and merging
+
+Pull fast-forwards when only the upstream has new commits. If both sides have new commits, review the two tips and commit counts. Choose **Merge** to preserve both histories, or **Rebase** for unpublished work when your team prefers a linear history. GitLeaf creates a backup branch before a pull with rebase. If a push is rejected because the remote is ahead, use **Fetch and check**, review the integration, then push separately.
+
+An unrelated untracked file stays in your working tree and out of the merge commit. If an incoming change would overwrite a local file, move or save the affected file before retrying. GitLeaf does not automatically stash your changes or force-push.
+
+## Multiple commit identities
+
+Click the person icon in the top bar to save your current identity or add another name and email. Profiles stay in `accounts.json` in the local GitLeaf data directory. Adding, editing or removing a profile leaves every repository untouched.
+
+Open a project, choose a profile and confirm the repository path and email. GitLeaf updates only that repository’s `user.name` and `user.email`. Linked worktrees normally share this configuration. Restore defaults to remove the local overrides. Switching projects never writes configuration or rewrites past commits.
+
+Push and fetch still use your system Git credentials or SSH keys. Profiles do not store passwords, tokens or private keys.
 
 ## Local by design
 

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { temporary } from './environment.mjs';
-import { appVersion, createDispatcher, requestError } from '../server/dispatcher.mjs';
+import { appVersion, createDispatcher, requestError, requestFailure } from '../server/dispatcher.mjs';
 import { git } from '../server/git.mjs';
 
 const entry = fileURLToPath(new URL('../server/desktop.mjs', import.meta.url));
@@ -78,6 +78,14 @@ test('desktop pipes reject invalid frames without loading a profile or exposing 
     requestError(Error('https://name:secret@example.org/test?token=private')),
     'https://example.org/test'
   );
+});
+
+test('only actionable push rejection metadata crosses the desktop pipe', () => {
+  const e = Error('https://name:secret@example.org/test?token=private');
+  e.reason = 'push-needs-update';
+  assert.deepEqual(requestFailure(e), { ok: false, error: 'https://example.org/test', reason: e.reason });
+  e.reason = 'private-data';
+  assert.deepEqual(requestFailure(e), { ok: false, error: 'https://example.org/test' });
 });
 
 test('desktop pipes handle split UTF-8 and concurrent reads, then drain writes at EOF', async (t) => {

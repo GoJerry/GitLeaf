@@ -59,9 +59,9 @@ printf 'Building GitLeaf %s (%s)\n' "$version" "$flavor"
 # WebKit may use an opaque origin for app-provided URL schemes. Explicitly
 # authorize only this app's scheme in the existing local-only document policy.
 /usr/bin/sed "s/'self'/'self' gitleaf:/g" public/index.html > "$payload/public/index.html"
-for module in desktop dispatcher git projects practice browse diff files operations status symbols; do
-  /usr/bin/install -m 644 "server/$module.mjs" "$payload/server/"
-done
+/usr/bin/install -m 644 server/*.mjs "$payload/server/"
+# Import the staged dependency tree before signing, including search and account modules.
+node "$payload/server/desktop.mjs" --check || die '应用内的 Git 引擎或资源不完整。'
 /usr/bin/sed "s/__VERSION__/$version/g" macos/Info.plist > "$plist"
 
 verify_architectures() {

@@ -113,10 +113,11 @@ export class Library {
       projects,
     });
   }
-  async prefs({ lesson, layout, wrap, ignoreSpace, fontSize }) {
+  async prefs({ lesson, layout, wrap, ignoreSpace, fontSize, theme }) {
     const settings = { ...this.state.settings };
     const progress = new Set(this.state.progress);
     if (typeof lesson === 'string' && /^[a-z-]{1,32}$/.test(lesson)) progress.add(lesson);
+    if (['light', 'dark', 'system'].includes(theme)) settings.theme = theme;
     if (['unified', 'split'].includes(layout)) settings.layout = layout;
     if (typeof wrap === 'boolean') settings.wrap = wrap;
     if (typeof ignoreSpace === 'boolean') settings.ignoreSpace = ignoreSpace;

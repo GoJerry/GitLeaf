@@ -45,6 +45,26 @@ export const select = (name, label, opts, value) =>
   `<label class="field">${esc(label)}<select name="${name}">${opts.map((o) => `<option value="${esc(o[0])}" ${o[0] === value ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>`;
 export const note = (text, warn = false) =>
   `<div class="note ${warn ? 'warn' : ''}">${icon(warn ? 'triangle-alert' : 'info')}<div>${esc(text)}</div></div>`;
+const appearances = [
+  ['light', '浅色', 'sun'],
+  ['dark', '深色', 'moon'],
+  ['system', '跟随系统', 'appearance-system'],
+];
+export function appearanceButton(value) {
+  const [, label, glyph] = appearances.find(([mode]) => mode === value) || appearances[2];
+  return ib('appearance', glyph, '外观模式 · ' + label, 'appearance-toggle', 'aria-haspopup="true"');
+}
+export function appearanceMenu(el, current = 'system') {
+  menu(el, '<div class="menu-label">外观模式</div>' +
+    appearances.map(([mode, label, glyph]) => entry('set-appearance', label, glyph,
+      mode === current ? '✓' : '', mode === current ? 'chosen' : '', `data-theme-mode="${mode}"`)).join(''), true);
+}
+export function appearanceSettings(current = 'system') {
+  return `<fieldset class="appearance-options"><legend>外观模式</legend>
+    <div>${appearances.map(([mode, label, glyph]) =>
+      `<label><input type="radio" name="theme" value="${mode}" ${mode === current ? 'checked' : ''}>
+        <span>${icon(glyph, 17)}${label}${icon('check', 14)}</span></label>`).join('')}</div></fieldset>`;
+}
 export const labels = {
   U: '有冲突',
   M: '已修改',
@@ -125,7 +145,7 @@ export function toast(message, error = false) {
 export function friendly(e) {
   const error = e.message || String(e);
   if (/Author identity unknown|auto-detect email/.test(error))
-    return '请在右上角「设置」中填写 Git 用户名和邮箱，然后重新提交。';
+    return '请点击右上角的提交账号，选择或新建账号并应用到当前仓库，然后重新提交。';
   if (/Authentication failed|could not read Username|Permission denied/.test(error))
     return '远端认证失败，请检查系统 Git 的登录凭据或 SSH 密钥。\n' + error;
   return error;

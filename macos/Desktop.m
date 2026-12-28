@@ -81,7 +81,9 @@ static void installMenus(void) {
     [edit addItemWithTitle:@"全选" action:@selector(selectAll:) keyEquivalent:@"a"];
     NSMenu *windows = menu(bar, @"窗口");
     [windows addItemWithTitle:@"最小化" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
-    [windows addItemWithTitle:@"关闭窗口" action:@selector(performClose:) keyEquivalent:@"w"];
+    NSMenuItem *close = [windows addItemWithTitle:@"关闭标签或窗口" action:@selector(closeFileOrWindow:) keyEquivalent:@"w"];
+    close.target = NSApp.delegate;
+    [windows addItemWithTitle:@"关闭窗口" action:@selector(performClose:) keyEquivalent:@"W"];
     NSApp.mainMenu = bar;
 }
 
@@ -98,6 +100,19 @@ static void installMenus(void) {
 @end
 
 @implementation Desktop
+
+// AppKit consumes Command-W before the WebView can dispatch a key event.
+- (void)closeFileOrWindow:(id)sender {
+    if (!self.window.isKeyWindow || self.closing) return;
+    NSString *script = @"(() => { const top = document.querySelector('dialog[open]');"
+        "if (top) { top.close(); return true; }"
+        "const close = document.querySelector('.source-tab.active .tab-close');"
+        "if (close) { close.click(); return true; } return false; })()";
+    [self.view evaluateJavaScript:script completionHandler:^(id handled, NSError *error) {
+        if (!error && [handled isEqual:@NO] && self.window.isKeyWindow)
+            [self.window performClose:sender];
+    }];
+}
 
 - (void)fail:(NSString *)reason {
     if (self.closing || self.failed) return;
@@ -251,6 +266,17 @@ static void installMenus(void) {
         [self reject:requestID error:@"请求格式无效。"];
         return;
     }
+    if ([name isEqualToString:@"appearance"]) {
+        NSString *mode = data[@"mode"];
+        if (![mode isKindOfClass:NSString.class] || ![@[@"light", @"dark", @"system"] containsObject:mode]) {
+            [self reject:requestID error:@"未知的外观模式。"];
+            return;
+        }
+        self.window.appearance = [mode isEqualToString:@"system"] ? nil :
+            [NSAppearance appearanceNamed:[mode isEqualToString:@"dark"] ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+        [self deliver:@{@"id": requestID, @"ok": @YES, @"data": @{}}];
+        return;
+    }
     if ([name isEqualToString:@"pick"]) {
         [self pick:requestID];
         return;
@@ -327,7 +353,9 @@ decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
 - (void)checkWorkspace {
     if (self.closing || self.failed) return;
     NSString *probe = @"!!(document.querySelector('#bar .brand') && document.querySelector('#foot .dot') && "
-                       @"document.querySelector('link[href=\"./style.css\"]').sheet)";
+                       @"document.querySelector('link[href=\"./style.css\"]').sheet && "
+                       @"document.querySelector('link[href=\"./theme.css\"]').sheet && "
+                       @"window.gitLeafTheme && document.documentElement.dataset.theme) ? true : false";
     [self.view evaluateJavaScript:probe completionHandler:^(id ready, NSError *error) {
         if (error) {
             [self fail:error.localizedDescription];

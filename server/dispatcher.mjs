@@ -3,12 +3,13 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { Library } from './projects.mjs';
+import { AccountBook } from './accounts.mjs';
 import { status } from './status.mjs';
 import { git } from './git.mjs';
 import { diff, stagedHunk } from './diff.mjs';
 import { conflictFile, resolveText, ignoreFile } from './files.mjs';
 import { inspect, operate, redactUrls } from './operations.mjs';
-import { browse } from './browse.mjs';
+import { createCodeBrowser } from './browse.mjs';
 
 function profileDirectory() {
   return (
@@ -19,6 +20,12 @@ function profileDirectory() {
 
 export function requestError(e) {
   return redactUrls(String(e?.message || '操作失败')).slice(0, 2500);
+}
+
+export function requestFailure(e) {
+  const failure = { ok: false, error: requestError(e) };
+  if (e?.reason === 'push-needs-update') failure.reason = e.reason;
+  return failure;
 }
 
 export const appVersion = JSON.parse(
@@ -49,15 +56,17 @@ async function fingerprint(root, s, paths) {
     .digest('hex');
 }
 
-const writes = new Set(['open', 'select', 'practice', 'forget', 'prefs', 'action']);
+const writes = new Set(['open', 'select', 'practice', 'forget', 'prefs', 'account', 'action']);
 const reads = new Set([
   'boot',
+  'accounts',
   'status',
   'inspect',
   'diff',
   'tree',
   'source',
   'definitions',
+  'search',
   'tool',
   'conflict-file',
   'discard-check',
@@ -67,6 +76,29 @@ const reads = new Set([
 // Transport, window lifetime and native file dialogs stay in their respective hosts.
 export function createDispatcher({ dir = profileDirectory(), pickFolder } = {}) {
   const library = new Library(dir);
+  const accounts = new AccountBook(dir);
+  const browser = createCodeBrowser(library);
+  // Retain only the last checked branch identity, never the list of working files.
+  // Reads can reuse it for an ordinary push preview. Writes always reload status.
+  let lastView, warming;
+  // Coalesce only simultaneous speculative checks of the very same root.
+  // Never reuse the result for a later request or for a write.
+  function checkedRoot(id, background) {
+    if (!background) return library.root(id);
+    if (warming && warming.id === id) return warming.request;
+    const request = library.root(id).finally(() => {
+      if (warming?.request === request) warming = null;
+    });
+    warming = { id, request };
+    return request;
+  }
+  function remember(root, state) {
+    const { stamp, branch, head, upstream, ahead, behind, operation } = state;
+    lastView = !operation && !state.files.some((f) => f.conflict)
+      ? { root, stamp, branch, head, upstream, ahead, behind, operation, files: [] }
+      : null;
+    return state;
+  }
   let ready,
     version,
     busy = false,
@@ -96,6 +128,7 @@ export function createDispatcher({ dir = profileDirectory(), pickFolder } = {}) 
     if (name === 'boot') return { ...library.state, version, appVersion };
     if (write && busy) throw Error('另一个 Git 操作正在进行，请稍后再试。');
     if (write) busy = true;
+    if (write && name !== 'prefs' && name !== 'account') browser.clear();
     try {
       switch (name) {
         case 'open':
@@ -108,12 +141,19 @@ export function createDispatcher({ dir = profileDirectory(), pickFolder } = {}) 
           return await library.forget(p.id);
         case 'prefs':
           return await library.prefs(p);
+        case 'accounts':
+          return await accounts.list();
+        case 'account':
+          return await accounts.update(p);
       }
-      const root = await library.root(p.id);
-      if (name === 'status') return await status(root);
-      if (name === 'inspect') return await inspect(root, p.kind, p.data);
+      if (['tree', 'source', 'definitions', 'search'].includes(name)) return await browser.read(name, p);
+      const root = await checkedRoot(p.id, name === 'inspect' && p.data?.background === true);
+      if (name === 'status') return remember(root, await status(root));
+      if (name === 'inspect') {
+        const recent = lastView?.root === root && lastView.stamp === p.data?.stamp ? lastView : undefined;
+        return await inspect(root, p.kind, p.data, recent);
+      }
       if (name === 'diff') return await diff(root, p);
-      if (['tree', 'source', 'definitions'].includes(name)) return await browse(root, name, p);
       if (name === 'tool') {
         if (p.id !== library.state.active) throw Error('当前项目已切换，请重新打开菜单。');
         if (p.tool !== 'folder' && p.tool !== 'terminal') throw Error('不支持该操作。');
@@ -123,6 +163,15 @@ export function createDispatcher({ dir = profileDirectory(), pickFolder } = {}) 
       if (name === 'conflict-file') return await conflictFile(root, p.path, await status(root));
       if (name === 'discard-check') return { check: await fingerprint(root, await status(root), p.paths) };
       if (name === 'action') {
+        if (p.action === 'identity') {
+          if (p.id !== library.state.active) throw Error('当前项目已切换，请重新选择提交账号。');
+          if (p.data?.accountId != null) {
+            const record = (await accounts.list()).find((a) => a.id === p.data.accountId);
+            if (!record || p.data.inherit || record.name !== p.data.name || record.email !== p.data.email)
+              throw Error('账号已变化，请重新选择。');
+          }
+        }
+        lastView = null;
         const latest = await status(root);
         if (latest.stamp !== p.stamp) throw Error('仓库状态已变化，请刷新并确认后重试。');
         if (p.action === 'discard' && (await fingerprint(root, latest, p.data?.paths)) !== p.check)
@@ -141,7 +190,7 @@ export function createDispatcher({ dir = profileDirectory(), pickFolder } = {}) 
           default:
             result = await operate(root, p.action, p.data, latest);
         }
-        return { ...result, state: await status(root) };
+        return { ...result, state: remember(root, await status(root)) };
       }
       throw Error('无效的操作。');
     } finally {

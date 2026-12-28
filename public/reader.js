@@ -1,7 +1,7 @@
 import { highlightLine, installDefinitionLinks } from './diff.js';
 
 const rowHeight = 24;
-const windowSize = 220;
+const windowSize = 130;
 
 // Only a viewport plus a buffer is highlighted in long files. The scrollbar, line
 // numbers, find results and navigation targets always address the complete source.
@@ -14,7 +14,7 @@ export function mountReader(host, source, { onDefinition, onLine }) {
     raf,
     selected,
     mark;
-  const virtual = lines.length > 900;
+  const virtual = lines.length > 180;
   const scroll = document.createElement('div');
   scroll.className = 'diff-view reader-scroll';
   scroll.tabIndex = 0;
@@ -44,8 +44,8 @@ export function mountReader(host, source, { onDefinition, onLine }) {
       (to === lines.length || first + span <= to - 20)
     )
       return;
-    from = virtual ? Math.max(0, first - 60) : 0;
-    to = virtual ? Math.min(lines.length, from + Math.max(windowSize, span + 130)) : lines.length;
+    from = virtual ? Math.max(0, first - 42) : 0;
+    to = virtual ? Math.min(lines.length, from + Math.max(windowSize, span + 84)) : lines.length;
     const chunk = document.createDocumentFragment();
     rows.style.paddingTop = from * rowHeight + 'px';
     for (let i = from; i < to; i++) {
@@ -63,24 +63,57 @@ export function mountReader(host, source, { onDefinition, onLine }) {
     rows.replaceChildren(chunk);
     highlight();
   }
-  function highlight() {
-    if (!CSS.highlights) return;
-    CSS.highlights.delete('source-match');
-    if (!mark || mark.line <= from || mark.line > to) return;
-    const code = rows.children[mark.line - 1 - from]?.querySelector('.diff-source');
-    if (!code) return;
+  function matchRange(hit, parts) {
+    if (!hit || hit.line <= from || hit.line > to) return null;
+    const code = rows.children[hit.line - 1 - from]?.querySelector('.diff-source');
+    if (!code || hit.start < 0 || hit.end <= hit.start) return null;
     const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
     const range = new Range();
     let offset = 0;
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const end = offset + n.length;
-      if (offset <= mark.start && end > mark.start) range.setStart(n, mark.start - offset);
-      if (offset < mark.end && end >= mark.end) {
-        range.setEnd(n, mark.end - offset);
-        CSS.highlights.set('source-match', new Highlight(range));
-        return;
+      if (parts && n.length && offset < hit.end && end > hit.start) {
+        const part = new Range();
+        part.setStart(n, Math.max(0, hit.start - offset));
+        part.setEnd(n, Math.min(n.length, hit.end - offset));
+        parts.push(part);
+      }
+      if (offset <= hit.start && end > hit.start) range.setStart(n, hit.start - offset);
+      if (offset < hit.end && end >= hit.end) {
+        range.setEnd(n, hit.end - offset);
+        return range;
       }
       offset = end;
+    }
+    return null;
+  }
+  function highlight() {
+    // Use ordinary markup for the active target. Some WebKit versions expose
+    // the Highlight API without painting it. Preserve each token's outer node
+    // so Ctrl-click and keyboard navigation still work across syntax spans.
+    CSS.highlights?.delete('source-hits');
+    for (const el of rows.querySelectorAll('mark.reader-match')) {
+      const parent = el.parentNode;
+      el.replaceWith(el.textContent);
+      parent.normalize();
+    }
+    const parts = [];
+    if (mark && matchRange(mark, parts)) {
+      for (const range of parts) {
+        const el = document.createElement('mark');
+        el.className = 'reader-match';
+        range.surroundContents(el);
+      }
+    }
+    if (selected?.hits.length && CSS.highlights && typeof Highlight === 'function') {
+      const others = new Highlight();
+      for (const hit of selected.hits) {
+        if (hit.line > to || others.size >= 400) break;
+        if (hit.line <= from || (hit.line === mark?.line && hit.start === mark.start)) continue;
+        const range = matchRange(hit);
+        if (range) others.add(range);
+      }
+      if (others.size) CSS.highlights.set('source-hits', others);
     }
   }
   function select(n) {
@@ -92,29 +125,36 @@ export function mountReader(host, source, { onDefinition, onLine }) {
   function go(n, match) {
     select(n);
     mark = match;
-    scroll.scrollTop = Math.max(0, (line - 1) * rowHeight - Math.min(140, Math.round(scroll.clientHeight / 3)));
+    scroll.scrollTop = Math.max(
+      0,
+      (line - 1) * rowHeight - Math.min(140, Math.round(scroll.clientHeight / 3))
+    );
     scroll.scrollLeft = 0;
     draw();
     highlight();
-    if (match && CSS.highlights?.has('source-match')) {
-      const [range] = CSS.highlights.get('source-match');
+    const range = matchRange(match);
+    if (range) {
       const rect = range.getBoundingClientRect(),
         area = scroll.getBoundingClientRect();
       if (rect.right > area.right - 16) scroll.scrollLeft = rect.left - area.left - 100;
     }
   }
-  function find(query, reverse = false, reset = false) {
+  function find(query, reverse = false, reset = false, { sensitive = false, whole = false, index } = {}) {
     if (!query) {
       mark = null;
       selected = null;
       highlight();
       return { count: 0, index: 0 };
     }
-    // Store offsets, not DOM nodes. Only the active result needs a live Range.
-    if (query !== selected?.query) {
+    // Store offsets. Only visible results need markup or live ranges.
+    if (query !== selected?.query || selected.sensitive !== sensitive || selected.whole !== whole) {
       const hits = [];
       const needle = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const pattern = new RegExp(needle, 'giu');
+      const word = '[$_\\p{ID_Continue}]';
+      const pattern = new RegExp(
+        whole ? `(?<!${word})${needle}(?!${word})` : needle,
+        sensitive ? 'gu' : 'giu'
+      );
       let limited = false;
       outer: for (let n = 0; n < lines.length; n++) {
         for (const m of lines[n].matchAll(pattern)) {
@@ -125,7 +165,7 @@ export function mountReader(host, source, { onDefinition, onLine }) {
           hits.push({ line: n + 1, start: m.index, end: m.index + m[0].length });
         }
       }
-      selected = { query, hits, limited, pos: 0 };
+      selected = { query, hits, limited, sensitive, whole, pos: 0 };
       reset = true;
     }
     const count = selected.hits.length;
@@ -134,9 +174,18 @@ export function mountReader(host, source, { onDefinition, onLine }) {
       highlight();
       return { count: 0, index: 0 };
     }
-    selected.pos = reset ? 0 : (selected.pos + (reverse ? -1 : 1) + count) % count;
+    selected.pos =
+      index != null
+        ? Math.max(0, Math.min(count - 1, index - 1))
+        : reset
+          ? 0
+          : (selected.pos + (reverse ? -1 : 1) + count) % count;
     const match = selected.hits[selected.pos];
-    go(match.line, match);
+    if (index == null) go(match.line, match);
+    else {
+      mark = match;
+      highlight();
+    }
     return { count, index: selected.pos + 1, limited: selected.limited };
   }
   const cleanup = installDefinitionLinks(scroll, (point) => {
@@ -162,18 +211,20 @@ export function mountReader(host, source, { onDefinition, onLine }) {
     go,
     find,
     focus: () => scroll.focus({ preventScroll: true }),
-    location: () => ({ line, top: scroll.scrollTop, x: scroll.scrollLeft }),
+    location: () => ({ line, top: scroll.scrollTop, x: scroll.scrollLeft, mark }),
     restore(position) {
       select(position.line);
+      mark = position.mark;
       scroll.scrollTop = position.top;
       scroll.scrollLeft = position.x;
       draw();
+      highlight();
     },
     destroy() {
       cleanup?.();
       resize.disconnect();
       cancelAnimationFrame(raf);
-      CSS.highlights?.delete('source-match');
+      CSS.highlights?.delete('source-hits');
     },
   };
 }

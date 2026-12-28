@@ -25,10 +25,11 @@ for (const name of Object.keys(cleanEnv)) {
 export function gitBuffer(
   root,
   args,
-  { input, allow = [], env, timeout = 30000, maxBytes = 12 * 1024 * 1024, literal = false } = {}
+  { input, allow = [], env, signal, timeout = 30000, maxBytes = 12 * 1024 * 1024, literal = false } = {}
 ) {
   return new Promise((resolve, reject) => {
     if (!gitProgram) return reject(Error('未找到 Git，请安装 Git 并加入 PATH。'));
+    if (signal?.aborted) return reject(signal.reason);
     const child = spawn(
       gitProgram,
       [
@@ -70,6 +71,12 @@ export function gitBuffer(
         );
       } else child.kill('SIGKILL');
     }
+    // On Windows the Git executable can be a shim. Stop its complete process tree.
+    const cancel = () => {
+      if (child.exitCode === null && child.signalCode === null) stop('已取消搜索。');
+    };
+    signal?.addEventListener('abort', cancel, { once: true });
+    child.once('close', () => signal?.removeEventListener('abort', cancel));
     const timer = setTimeout(() => stop('Git 操作超时，请检查网络或仓库状态后重试。'), timeout);
     const collect = (target) => (chunk) => {
       bytes += chunk.length;

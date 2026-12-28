@@ -19,7 +19,7 @@
   const labels = [...document.querySelectorAll('[data-en]')].map((node) => [node, node.textContent]);
   const shots = {
     diff: ['GitLeaf 双栏差异对照', 'Side-by-side code review in GitLeaf'],
-    code: ['完整源码与函数大纲', 'Full source and function outline'],
+    code: ['深色模式下的全局搜索与多标签', 'Project search and tabs in dark mode'],
     lesson: ['Git 学习中心的暂存与提交课程', 'Staging and committing lesson in the learning center'],
   };
   let screenshot = 'diff';

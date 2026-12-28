@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { git } from './git.mjs';
+import { grepPaths, prioritizeDeclarations } from './grep.mjs';
 
 const languages = new Map();
 for (const [language, extensions] of Object.entries({
@@ -296,14 +296,107 @@ export function symbols(path, text) {
   return analyze(path, text).found.map((entry) => entry.symbol);
 }
 
-function bindings(path, tokens, name, line) {
+// Resolve simple local bindings only at the cursor. These are intentionally kept
+// out of the outline. A sibling function's locals must not mask a real import.
+function variable(path, tokens, name, line, column, object = '') {
+  const lang = languageOf(path);
+  if ((lang !== 'python' && lang !== 'js') || object) return;
+  const python = lang === 'python';
+  const where = line
+    ? tokens.findIndex((t) => t.line === line && t.value === name && (!column || t.column === column))
+    : tokens.length;
+  if (where < 0) return;
+  const word = (i) => tokens[i]?.value || '';
+  const scopes = [];
+  let global,
+    nesting = 0;
+  const declaration = (t, kind) => ({
+    name,
+    line: t.line,
+    column: t.column,
+    kind,
+    signature: (kind === 'parameter' ? '参数 ' : '变量 ') + name,
+  });
+  function parameter(scope, start, end) {
+    for (let k = start + 1; k < end; k++) {
+      if (word(k) === name && ['(', ',', '*'].includes(word(k - 1))) {
+        scope.binding = declaration(tokens[k], 'parameter');
+        return;
+      }
+      k = tokens[k].end ?? k;
+    }
+  }
+  for (let i = 0; i < where; i++) {
+    const token = tokens[i],
+      value = token.value;
+    const prev = word(i - 1),
+      next = word(i + 1);
+    const newLine = tokens[i - 1]?.line !== token.line;
+    if (python) {
+      if (newLine && !nesting) {
+        while (scopes.length && token.column <= scopes.at(-1).indent) scopes.pop();
+      }
+      if (value === 'class' || value === 'def') {
+        const scope = { indent: prev === 'async' ? tokens[i - 1].column : token.column };
+        if (value === 'def' && word(i + 2) === '(') parameter(scope, i + 2, tokens[i + 2].end);
+        scopes.push(scope);
+      }
+    } else {
+      while (scopes.length && scopes.at(-1).end < i) scopes.pop();
+      if (value === '{' && token.end != null) {
+        const scope = { end: token.end };
+        const close = prev === '=>' ? i - 2 : i - 1;
+        const start = tokens[close]?.open;
+        if (word(close) === ')' && start != null && !control.has(word(start - 1)))
+          parameter(scope, start, close);
+        if (prev === '=>' && word(i - 2) === name) scope.binding = declaration(tokens[i - 2], 'parameter');
+        scopes.push(scope);
+      }
+    }
+    if (value === name) {
+      const declared = python
+        ? !nesting && (newLine || prev === ';') && (next === ':' || (next === '=' && word(i + 2) !== '='))
+        : ['const', 'var', 'let'].includes(prev);
+      if (declared) {
+        const binding = declaration(token, 'variable');
+        if (scopes.length) scopes.at(-1).binding = binding;
+        else global = binding;
+      }
+    }
+    if ('([{'.includes(value)) nesting++;
+    if (')]}'.includes(value)) nesting = Math.max(0, nesting - 1);
+  }
+  if (!line) return global;
+  if (python && !nesting && tokens[where - 1]?.line !== line) {
+    while (scopes.length && tokens[where].column <= scopes.at(-1).indent) scopes.pop();
+  }
+  if (!python) while (scopes.length && scopes.at(-1).end < where) scopes.pop();
+  return scopes.findLast((s) => s.binding)?.binding || global;
+}
+
+function bindings(path, tokens, name, line, column, moduleLink = false) {
   const lang = languageOf(path),
     directory = posix.dirname(path);
   const word = (i) => tokens[i]?.value || '';
-  const at = tokens.findIndex((t) => t.value === name && t.line === line);
+  const at = tokens.findIndex((t) => t.value === name && t.line === line && (!column || t.column === column));
   const object = ['.', '::', '->'].includes(word(at - 1)) ? word(at - 2) : '';
+  // Recognize a straightforward local constructor assignment or type annotation.
+  // Use the clicked column so left.run() and right.run() on one line stay distinct.
+  let receiver = object;
+  if (object && !['self', 'cls', 'this'].includes(object)) {
+    for (let i = at - 3; i >= 0; i--) {
+      if (word(i) !== object) continue;
+      let j = i + 2;
+      if (word(i + 1) === '=') {
+        if (word(j) === 'new') j++;
+        if (word(j + 1) !== '(') continue;
+      } else if (word(i + 1) !== ':') continue;
+      if (identifier.test(word(j))) receiver = word(j);
+      break;
+    }
+  }
   const imports = [];
-  function bind(specifier, original = name) {
+  function bind(specifier, original = name, owner) {
     if (!specifier || imports.length === 12 || specifier.length > 512 || original.length > 180) return;
     let module = specifier,
       relative = false;
@@ -317,7 +410,21 @@ function bindings(path, tokens, name, line) {
     }
     if (relative) module = posix.join(directory, module);
     module = module.replace(/\/(?:index|__init__)$/, '');
-    if (module && !module.startsWith('../')) imports.push({ module, relative, original });
+    if (module && !module.startsWith('../')) imports.push({ module, relative, original, owner });
+  }
+  // Resolve a clicked module specifier exclusively from the parsed source.
+  // An IPC caller cannot supply an arbitrary file to load.
+  if (moduleLink) {
+    const i = tokens.findIndex((t) => t.line === line && t.column === column && t.literal);
+    if (
+      i > 0 &&
+      lang === 'js' &&
+      (['from', 'import'].includes(word(i - 1)) ||
+        (word(i - 1) === '(' && ['require', 'import'].includes(word(i - 2))))
+    ) {
+      bind(tokens[i].literal, '@module');
+    }
+    return { imports, object: '', receiver: '' };
   }
   // Named imports are tokenized so multiline lists, comments and aliases use the
   // same rules as declarations. Do not evaluate imports or load project modules.
@@ -330,9 +437,12 @@ function bindings(path, tokens, name, line) {
         j += 2;
         local = word(j);
       }
-      if (local === name || original === '*') bind(specifier, original === '*' ? name : original);
-      if (object && local === object) {
-        bind(specifier);
+      if (local === name || (original === '*' && lang === 'python'))
+        bind(specifier, original === '*' && lang === 'js' ? '@module' : original === '*' ? name : original);
+      if (lang === 'python' && !object && local === name && word(at + 1) === '.')
+        bind(specifier + (specifier.endsWith('.') ? '' : '.') + original, '@module');
+      if (object && local === receiver) {
+        bind(specifier, name, original);
         if (lang === 'python') bind(specifier + (specifier.endsWith('.') ? '' : '.') + original);
       }
     }
@@ -345,21 +455,23 @@ function bindings(path, tokens, name, line) {
         spec = '';
       while (tokens[j]?.line === row && word(j) !== 'import' && spec.length < 512) spec += word(j++);
       if (word(j) !== 'import') continue;
+      if (i < at && at < j) bind(spec, '@module');
       const start = ++j;
       if (word(j) === '(' && tokens[j].end) j = tokens[j].end + 1;
       else while (tokens[j]?.line === row || word(j - 1) === '\\') j++;
       names(start, j, spec);
       i = j - 1;
-    } else if (lang === 'python' && w === 'import' && object) {
+    } else if (lang === 'python' && w === 'import' && (object || line > 0)) {
       let j = i + 1;
       while (tokens[j]?.line === row) {
         let spec = '';
         while (tokens[j]?.line === row && ![',', 'as', ';'].includes(word(j))) spec += word(j++);
         const local = word(j) === 'as' ? word(j + 1) : spec.split('.').at(-1);
-        if (object === local) bind(spec);
+        if (receiver === local) bind(spec);
+        if (!object && local === name) bind(spec, '@module');
         j += word(j) === 'as' ? 3 : 1;
       }
-    } else if (lang === 'js' && w === 'import' && word(i + 1) !== '(') {
+    } else if (lang === 'js' && (w === 'import' || (line === -1 && w === 'export')) && word(i + 1) !== '(') {
       let j = i + 1;
       while (tokens[j] && j < i + 256 && !['from', ';', 'import'].includes(word(j))) j++;
       const spec = tokens[j + 1]?.literal;
@@ -367,7 +479,7 @@ function bindings(path, tokens, name, line) {
       let start = i + (word(i + 1) === 'type' ? 2 : 1);
       if (identifier.test(word(start))) {
         if (word(start) === name) bind(spec, 'default');
-        if (word(start) === object) bind(spec);
+        if (word(start) === receiver) bind(spec, name, receiver);
         start += 2;
       }
       names(start, j, spec);
@@ -389,7 +501,7 @@ function bindings(path, tokens, name, line) {
       }
     }
   }
-  return { imports, object };
+  return { imports, object, receiver };
 }
 
 function stem(file) {
@@ -424,128 +536,194 @@ function exportedNames(tokens, original, name) {
   return names;
 }
 
-// The caller supplies an allowlist for one worktree, index or immutable commit.
-// Literal path batches avoid wildcards, long Windows command lines and whole-repo
-// scans. Ask Git for filenames only, then inspect declarations in the selected files.
-async function shortlist(root, rev, files, names) {
-  const source = !rev ? ['--untracked', '--exclude-standard'] : rev === 'index' ? ['--cached'] : [];
-  const tree = rev && rev !== 'index' ? [rev] : [];
-  const prefix = tree.length ? rev + ':' : '';
-  const matched = new Set();
-  let cursor = 0;
-  for (let count = 0; count < 3 && cursor < files.length; count++) {
-    const batch = [];
-    let size = 0;
-    while (cursor < files.length && size + files[cursor].length + 3 < 20000) {
-      size += files[cursor].length + 3;
-      batch.push(files[cursor++]);
-    }
-    if (!batch.length) break;
-    try {
-      const raw = await git(
-        root,
-        [
-          'grep',
-          '--no-textconv',
-          '--no-recurse-submodules',
-          '--threads=2',
-          '-I',
-          '-l',
-          '-z',
-          '-F',
-          '-w',
-          ...source,
-          ...[...names].flatMap((n) => ['-e', n]),
-          ...tree,
-          '--',
-          ...batch,
-        ],
-        { allow: [1], literal: true, timeout: 2500, maxBytes: 256 * 1024 }
-      );
-      for (const file of raw.split('\0')) {
-        if (file && file.startsWith(prefix)) matched.add(file.slice(prefix.length));
-      }
-    } catch {
-      // Keep useful local and explicitly imported results even on a slow filesystem.
-      return { matched, truncated: true };
-    }
-  }
-  return { matched, truncated: cursor < files.length };
-}
-
-export async function definitions(root, { path, name, line }, { list, read, rev = '' }) {
+// A clear receiver or import can resolve without a repository search. The
+// complete lookup (used by callers requesting alternatives) still ranks namesakes.
+export async function definitions(
+  root,
+  { path, name, line, column, quick = false, moduleLink = false },
+  helpers
+) {
+  const { list, read, rev = '', localOnly = false } = helpers;
   if (
     typeof name !== 'string' ||
     name.length > 180 ||
     !identifier.test(name) ||
     !Number.isSafeInteger(line) ||
-    line < 1
+    line < 1 ||
+    (column != null && (!Number.isSafeInteger(column) || column < 1))
   )
     throw Error('请选择函数或方法名。');
   if (rev !== '' && rev !== 'index' && !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(rev))
     throw Error('无效的版本。');
   const paths = await list();
   if (!paths.includes(path)) throw Error('当前版本未包含此文件。');
-  const local = analyze(path, await read(path));
-  const { imports, object } = bindings(path, local.tokens, name, line);
-  const owner = local.found.findLast((entry) => entry.symbol.kind === 'class' && entry.symbol.line <= line);
-  const rank = (entry) =>
-    ['self', 'cls', 'this'].includes(object) && owner?.symbol.line === entry.owner ? -1 : 0;
-  const matches = local.found
-    .filter((entry) => entry.symbol.name === name)
-    .sort((a, b) => rank(a) - rank(b) || Math.abs(a.symbol.line - line) - Math.abs(b.symbol.line - line))
-    .map((entry) => ({ path, ...entry.symbol }));
-  if (matches.length >= MAX_MATCHES) return { matches: matches.slice(0, MAX_MATCHES), truncated: true };
-  let truncated = local.truncated;
-  const family = languageOf(path),
-    dir = posix.dirname(path);
+  const family = languageOf(path);
   if (!family) return { matches: [], truncated: false };
-  const names = new Set([name, ...imports.map((i) => i.original).filter((n) => n !== 'default')]);
-  const direct = new Map(),
-    sameName = [],
-    nearby = [],
-    rest = [];
-  for (const file of paths) {
-    if (file === path || languageOf(file) !== family) continue;
-    const base = stem(file);
-    const info = imports.find((i) => base === i.module || (!i.relative && base.endsWith('/' + i.module)));
-    if (info && direct.size < 12) {
-      direct.set(file, info.original);
-      continue;
+  const local = analyze(path, await read(path));
+  const { imports, object, receiver } = bindings(path, local.tokens, name, line, column, moduleLink);
+  if (moduleLink && !imports.length) return { matches: [], truncated: false };
+  const owner = local.found.findLast((entry) => entry.symbol.kind === 'class' && entry.symbol.line <= line);
+  const own = ['self', 'cls', 'this'].includes(object);
+  const ownerLine = own
+    ? owner?.symbol.line
+    : local.found.find((entry) => entry.symbol.kind === 'class' && entry.symbol.name === receiver)?.symbol
+        .line;
+  const belongs = (entry) => ownerLine != null && ownerLine === entry.owner;
+  const named = local.found
+    .filter((entry) => !moduleLink && entry.symbol.name === name)
+    .sort(
+      (a, b) =>
+        Number(belongs(b)) - Number(belongs(a)) ||
+        Math.abs(a.symbol.line - line) - Math.abs(b.symbol.line - line)
+    );
+  const matches = named.map((entry) => ({ path, ...entry.symbol }));
+  let truncated = local.truncated;
+  if (quick) {
+    if (!named.length && !moduleLink) {
+      const binding = variable(path, local.tokens, name, line, column, object);
+      if (binding) return { matches: [{ path, ...binding }], truncated };
     }
-    const group = names.has(posix.basename(base)) ? sameName : posix.dirname(file) === dir ? nearby : rest;
-    if (group.length < 1024) group.push(file);
-    else truncated = true;
+    const specific = named.filter(belongs);
+    if (specific.length)
+      return {
+        matches: specific.slice(0, MAX_MATCHES).map(({ symbol }) => ({ path, ...symbol })),
+        truncated: truncated || specific.length > MAX_MATCHES,
+      };
+    const plain = named.filter((entry) => entry.owner == null && entry.symbol.kind !== 'method');
+    if (!object && !imports.length && plain.length) {
+      return {
+        matches: plain.map(({ symbol }) => ({ path, ...symbol })).slice(0, MAX_MATCHES),
+        truncated: truncated || plain.length > MAX_MATCHES,
+      };
+    }
   }
-  const other = [...sameName, ...nearby, ...rest];
-  const shortlistResult = await shortlist(root, rev, other.slice(0, 1024), names);
-  truncated ||= other.length > 1024 || shortlistResult.truncated;
-  const candidates = [...direct.keys(), ...other.filter((file) => shortlistResult.matched.has(file))];
-  let bytes = 0;
-  const maxFiles = rev ? 16 : 40;
-  for (const [n, file] of candidates.entries()) {
-    if (matches.length >= MAX_MATCHES || n >= maxFiles || bytes >= 8 * 1024 * 1024) {
-      truncated = true;
-      break;
+  if (matches.length >= MAX_MATCHES) return { matches: matches.slice(0, MAX_MATCHES), truncated: true };
+  const names = new Set([
+    name,
+    ...imports.map((i) => i.original).filter((n) => n !== 'default' && n !== '@module'),
+  ]);
+  const direct = new Map();
+  const visited = new Set([path]);
+  function addImports(items, depth = 0) {
+    if (!items.length || depth > 3) return;
+    for (const file of paths) {
+      if (visited.has(file) || languageOf(file) !== family) continue;
+      const base = stem(file);
+      const info = items.find((i) => base === i.module || (!i.relative && base.endsWith('/' + i.module)));
+      if (!info) continue;
+      if (direct.size >= 12) {
+        truncated = true;
+        break;
+      }
+      direct.set(file, { ...info, depth });
     }
+  }
+  addImports(imports);
+  const preferred = [];
+  let bytes = 0;
+  const budget = 8 * 1024 * 1024;
+  const maxFiles = rev ? 32 : 72;
+  async function inspect(file, info, body) {
+    visited.add(file);
     let text;
     try {
-      text = await read(file);
+      text = body === undefined ? await read(file) : body;
+      if (text == null) throw Error('文件不可读。');
     } catch {
       truncated = true;
-      continue;
+      return;
     }
     bytes += Buffer.byteLength(text);
     const parsed = analyze(file, text);
     truncated ||= parsed.truncated;
-    const accepted =
-      family === 'js' && direct.has(file)
-        ? exportedNames(parsed.tokens, direct.get(file), name)
-        : direct.has(file)
-          ? new Set([direct.get(file)])
-          : names;
-    for (const { symbol } of parsed.found) {
-      if (accepted.has(symbol.name)) matches.push({ path: file, ...symbol });
+    if (info?.original === '@module') {
+      const match = {
+        path: file,
+        line: 1,
+        column: 1,
+        kind: 'module',
+        name: '',
+        signature: posix.basename(file),
+      };
+      preferred.push(match);
+      matches.push(match);
+      if (quick) helpers.capture?.(file, text, parsed.found);
+      return;
+    }
+    const accepted = info
+      ? family === 'js'
+        ? exportedNames(parsed.tokens, info.original, name)
+        : new Set([info.original])
+      : names;
+    let found = parsed.found.filter(({ symbol }) => accepted.has(symbol.name));
+    if (info && !found.length) {
+      for (const id of accepted) {
+        const symbol = variable(file, parsed.tokens, id);
+        if (symbol) found.push({ symbol });
+      }
+    }
+    if (info?.owner) {
+      const cls = parsed.found.find(({ symbol }) => symbol.kind === 'class' && symbol.name === info.owner);
+      if (cls && found.some((e) => e.owner === cls.symbol.line))
+        found = found.filter((e) => e.owner === cls.symbol.line);
+    }
+    if (info && !found.length && (family === 'python' || family === 'js')) {
+      // Follow a small number of explicit package re-exports. Never load or execute the module.
+      const next = bindings(file, parsed.tokens, info.original, -1).imports;
+      addImports(next, info.depth + 1);
+    }
+    for (const { symbol } of found) {
+      const match = { path: file, ...symbol };
+      if (info) preferred.push(match);
+      matches.push(match);
+      if (matches.length > MAX_MATCHES) break;
+    }
+    if (found.length && quick) helpers.capture?.(file, text, parsed.found);
+  }
+  for (const [file, info] of direct) {
+    if (bytes >= budget || matches.length > MAX_MATCHES) {
+      truncated = true;
+      break;
+    }
+    await inspect(file, info);
+  }
+  if (quick && preferred.length)
+    return {
+      matches: preferred.slice(0, MAX_MATCHES),
+      truncated: truncated || preferred.length > MAX_MATCHES,
+    };
+  if (localOnly) return null;
+  if (moduleLink) return { matches: [], truncated };
+  if (paths.some((file) => !visited.has(file) && languageOf(file) === family)) {
+    try {
+      const files = await grepPaths(root, rev, names);
+      const dir = posix.dirname(path);
+      const rank = (file) =>
+        names.has(posix.basename(stem(file))) ? 0 : posix.dirname(file) === dir ? 1 : 2;
+      const candidates = paths
+        .filter((file) => !visited.has(file) && files.has(file) && languageOf(file) === family)
+        .sort((a, b) => rank(a) - rank(b));
+      if (candidates.length > maxFiles) await prioritizeDeclarations(root, rev, candidates, names);
+      // Constrain parsed bytes and documents, not the position of a file in the tree.
+      const width = helpers.batch ? 8 : 1;
+      for (let start = 0; start < candidates.length; start += width) {
+        if (visited.size > maxFiles || matches.length >= MAX_MATCHES || bytes >= budget) {
+          truncated = true;
+          break;
+        }
+        const group = candidates.slice(start, start + width);
+        const bodies = await helpers.batch?.(group);
+        for (const file of group) {
+          if (visited.size > maxFiles || matches.length >= MAX_MATCHES || bytes >= budget) {
+            truncated = true;
+            break;
+          }
+          await inspect(file, null, bodies ? (bodies.get(file) ?? null) : undefined);
+        }
+      }
+    } catch {
+      // Preserve local and direct results on a slow or unavailable Git installation.
+      truncated = true;
     }
   }
   return { matches: matches.slice(0, MAX_MATCHES), truncated: truncated || matches.length > MAX_MATCHES };

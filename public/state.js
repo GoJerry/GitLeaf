@@ -19,7 +19,6 @@ export const S = {
   collapsed: new Set(),
   detail: null,
   history: {},
-  branchData: null,
   historyRows: [],
   stashes: [],
   compare: null,

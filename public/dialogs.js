@@ -1,3 +1,6 @@
+import { openPush } from './push.js';
+import { cachedBranches, readBranches, readRemotes } from './refs.js';
+import { authHint } from './accounts.js';
 import { primaryKey, altKey } from './keys.js';
 import {
   $,
@@ -17,6 +20,8 @@ import {
   check,
   toast,
   showError,
+  appearanceSettings,
+  loading,
 } from './ui.js';
 import { S, A, inspect, request } from './state.js';
 import { editConflict } from './conflict.js';
@@ -84,7 +89,7 @@ async function browse() {
 }
 export async function settings() {
   const p = S.project;
-  const id = S.status ? await inspect('identity') : null;
+  const id = S.status?.identity;
   const options = select(
     'fontSize',
     '代码字号',
@@ -93,10 +98,11 @@ export async function settings() {
   );
   modal(
     '设置',
+    appearanceSettings(S.settings.theme) + '<hr>' +
     (id
-      ? `<div><h3>提交身份 · ${esc(p.name)}</h3><small class="muted">显示当前生效的身份。修改后仅保存在这个仓库中。</small></div>
+      ? `<div><div class="row"><h3 class="grow ell">提交身份 · ${esc(p.name)}</h3>${btn('accounts', '管理账号', 'user-round', '', 'border')}</div><small class="muted">可从账号列表选择，也可直接修改下方姓名与邮箱。仅对当前仓库生效。</small></div>
     <div class="row"><div class="grow">${field('name', '用户名', '显示在提交记录中', id.name, '')}</div><div class="grow">${field('email', '邮箱', 'name@example.com', id.email, '')}</div></div><hr>`
-      : '') +
+      : btn('accounts', '管理提交账号', 'user-round', '', 'border')) +
       options +
       check('wrap', '自动换行', S.wrap) +
       check('ignoreSpace', '忽略空白字符', S.settings.ignoreSpace) +
@@ -111,26 +117,53 @@ export async function settings() {
     {
       size: 'wide',
       submit: '保存设置',
+      focus: false,
       onSubmit: async (data) => {
         if (id && (id.name !== data.name || id.email !== data.email)) {
           if (!data.name.trim() || !data.email.trim()) throw Error('请同时填写用户名和邮箱。');
           await A.run('identity', { name: data.name, email: data.email });
         }
-        const opts = { fontSize: +data.fontSize, ignoreSpace: !!data.ignoreSpace, wrap: !!data.wrap };
-        document.documentElement.style.setProperty('--code-size', opts.fontSize + 'px');
+        const opts = { theme: data.theme, fontSize: +data.fontSize, ignoreSpace: !!data.ignoreSpace, wrap: !!data.wrap };
+        const redraw = opts.wrap !== S.wrap || opts.ignoreSpace !== !!S.settings.ignoreSpace ||
+          opts.fontSize !== (S.settings.fontSize || 14);
+        // A theme-only change must not pin the responsive wrapping default.
+        if (opts.wrap === S.wrap && S.settings.wrap === undefined) delete opts.wrap;
         await A.pref(opts);
-        await A.refresh();
+        if (redraw) {
+          document.documentElement.style.setProperty('--code-size', opts.fontSize + 'px');
+          await A.refresh();
+        }
         toast('已保存设置');
       },
     }
   );
+  const form = $('#dlg-form');
+  $('.appearance-options', form).onchange = (event) => window.gitLeafTheme.apply(event.target.value);
+  // Cancel, Escape and the account manager all dismiss the unsaved preview.
+  const restore = () => {
+    if (dlg.open && form.isConnected) return;
+    window.gitLeafTheme.apply();
+    observer.disconnect();
+    dlg.removeEventListener('close', restore);
+  };
+  const observer = new MutationObserver(restore);
+  observer.observe(dlg, { childList: true });
+  dlg.addEventListener('close', restore);
 }
 function shortcuts() {
   const keys = [
     ['刷新项目', `${primaryKey} + R / F5`],
     ['查找变更文件 / 源码内容', `${primaryKey} + F`],
-    ['在全部文件中搜索路径', `${primaryKey} + P`],
-    ['跳转到定义', `${primaryKey} + 单击 / F12`],
+    ['查找文件，可加行号', `${primaryKey} + P`],
+    ['搜索项目代码', `${primaryKey} + Shift + F`],
+    ['搜索项目函数或类型', `${primaryKey} + T`],
+    ['跳转到定义', `${primaryKey} + 单击 / ${primaryKey} + B / F12`],
+    ['查找同名用法', 'Shift + F12'],
+    ['上一个 / 下一个文件内匹配', 'Shift + F3 / F3'],
+    ['上一个 / 下一个项目匹配', 'Shift + F4 / F4'],
+    ['切换标签', 'Ctrl + Tab / Ctrl + Shift + Tab'],
+    ['关闭当前标签', `${primaryKey} + W`],
+    ['重新打开已关闭的标签', `${primaryKey} + Shift + T`],
     ['后退 / 前进', `${altKey} + ← / →`],
     ['筛选函数与类型', `${primaryKey} + Shift + O`],
     ['跳至行', `${primaryKey} + G`],
@@ -205,8 +238,169 @@ async function commit(act) {
   }
   await A.run('commit', { message: S.draft });
 }
-export async function sync(act = 'sync', name) {
-  const { remotes } = await inspect('branches');
+// Keep each confirmation bound to the exact project and fetched commit that were reviewed.
+const pullPlans = new WeakMap();
+const hasTrackedChanges = () => S.status.files.some((file) => file.x !== '?');
+const localChangesHint = () => S.status.files.length
+  ? note('与本次更新无关的修改可以保留。若会覆盖本地文件，Git 会停止并列出需要处理的文件。')
+  : '';
+const rebaseBlocked = '变基前需要先提交或储藏已跟踪文件的修改和暂存内容。';
+
+function pullSummary({ branch, target, remote, ahead, behind, head, hash, relation }) {
+  const row = (side, label, ref, amount, id) =>
+    `<div class="pull-line">${icon(side, 16)}<span>${label}</span><b>${esc(ref)}</b>
+      <code title="${esc(id)}">${esc(short(id))}</code><strong>独有 ${esc(amount)} 个提交</strong></div>`;
+  return `<div class="pull-summary" data-relation="${esc(relation)}">
+    ${row('git-branch', '本地', branch, ahead, head)}
+    ${row('cloud', '远端', remote + '/' + target, behind, hash)}
+  </div>`;
+}
+
+function assertPlan({ project, stamp, preview }) {
+  if (project !== S.active || stamp !== S.status?.stamp ||
+      preview.branch !== S.status?.branch || preview.head !== S.status?.head)
+    throw Error('项目或分支已变化，请重新拉取并核对。');
+}
+
+async function applyPull(plan, strategy) {
+  assertPlan(plan);
+  try {
+    return await A.run('pull-integrate', { preview: plan.preview, strategy });
+  } catch (e) {
+    if (!dlg.open || plan.project !== S.active || !S.status || S.status.operation) throw e;
+    modal(
+      '未完成更新',
+      note(e.message, true) + describe('本次没有自动推送。处理提示中的问题后，请重新检查远端和当前分支。'),
+      {
+        submit: '重新拉取…',
+        footer: btn('nav', '查看工作区', 'panels-top-left', '', 'border', 'data-id="changes"'),
+        onSubmit: () => sync('pull', undefined, plan.preview.remote),
+      }
+    );
+    return false;
+  }
+}
+
+function confirmIntegration(plan, strategy) {
+  assertPlan(plan);
+  const rebase = strategy === 'rebase';
+  if (rebase && hasTrackedChanges()) throw Error(rebaseBlocked);
+  const action = rebase ? '变基' : '合并';
+  modal(
+    '确认' + action,
+    pullSummary(plan.preview) +
+      note(rebase
+        ? '会先创建 gitleaf-backup/… 备份分支，再将本地提交重新应用到远端版本之上。提交编号会变化，请确保这些提交尚未共享。'
+        : '保留两边已有的提交，在当前分支创建一条合并提交。处理完毕后，请检查结果并自行推送。', rebase) +
+      describe('如遇冲突，可在工作区逐个解决并继续，也可从顶部提示条中止' + action + '。此操作不会推送。'),
+    {
+      size: 'wide pull-review',
+      footer: btn('pull-back', '返回选择', 'arrow-left', '', 'link'),
+      danger: rebase,
+      submit: '确认' + action,
+      onSubmit: () => applyPull(plan, strategy),
+    }
+  );
+  pullPlans.set($('#dlg-form'), plan);
+}
+
+function reviewPull(plan) {
+  const { relation } = plan.preview;
+  const title = {
+    equal: '两个分支已同步',
+    ahead: '本地领先远端',
+    behind: '本地落后远端',
+    diverged: '本地与远端已分叉',
+    unrelated: '未找到共同提交',
+  }[relation];
+  let body = pullSummary(plan.preview);
+  const options = { size: 'wide pull-review', footer: help('sync') };
+  if (relation === 'unrelated') {
+    body += note('未找到共同祖先。请核对仓库和分支是否正确。浅克隆可能缺少早期历史，需要先补全历史再检查。', true);
+  } else if (relation === 'equal' || relation === 'ahead') {
+    body += describe(relation === 'equal'
+      ? '本地与远端指向同一个提交，无需更新。'
+      : '本地已包含远端的全部提交。请检查本地提交，确认后再推送。');
+  } else if (relation === 'behind') {
+    body += describe('本地没有独有提交，可以把当前分支快进到以上远端版本。') + localChangesHint();
+    options.submit = '快进更新';
+    options.onSubmit = () => applyPull(plan, 'ff-only');
+  } else if (relation === 'diverged') {
+    const blocked = hasTrackedChanges();
+    const rebaseInfo = blocked ? rebaseBlocked : '将本地提交移到远端最新提交之后。仅用于尚未共享的提交。';
+    body += describe('两边都有对方没有的提交，无法直接快进。请选择处理方式，下一步再确认。') +
+      `<div class="pull-choices">
+        ${btn('pull-merge', '<span><b>合并</b><em>推荐</em><small>保留双方历史，新增一次合并提交。适用于共享分支。</small></span>' + icon('chevron-right', 16), 'git-merge', '', 'border')}
+        ${btn('pull-rebase', '<span><b>变基</b><small>' + rebaseInfo + '</small></span>' + icon('chevron-right', 16), 'git-fork', '', 'border', blocked ? 'disabled' : '')}
+      </div>` + localChangesHint();
+    if (blocked) options.footer += btn('stash-save', '储藏修改…', 'archive', '', 'border');
+  }
+  modal(title, body, options);
+  pullPlans.set($('#dlg-form'), plan);
+  return false;
+}
+
+async function checkPull(selected, form, confirmedTarget) {
+  const project = S.active;
+  if (S.status.operation) throw Error('请先在工作区继续或中止当前操作。');
+  if (!S.status.branch) throw Error('请先切换到一个本地分支。');
+  const submit = $('button[type="submit"]', form);
+  const previous = submit.textContent;
+  const picker = $('select[name="remote"]', form);
+  submit.textContent = '正在检查…';
+  if (picker) picker.disabled = true;
+  try {
+    const preview = await A.run('pull-preview', { remote: selected.name, expectedFetchUrl: selected.url });
+    if (!preview || !form.isConnected || !dlg.open || project !== S.active) return false;
+    const plan = { preview, project, stamp: S.status.stamp };
+    assertPlan(plan);
+    if (confirmedTarget === preview.remote + '/' + preview.target && preview.relation === 'behind')
+      return await applyPull(plan, 'ff-only');
+    return reviewPull(plan);
+  } finally {
+    submit.textContent = previous;
+    if (picker) picker.disabled = false;
+  }
+}
+
+function rejectedPush(selected, target, committed) {
+  const project = S.active, branch = S.status.branch;
+  modal(
+    '推送被拒绝',
+    `<div id="push-rejected">${refLine(branch + ' → ' + target)}</div>` +
+      note((committed ? '本地提交已保存。' : '') + '远端包含本地没有的提交。先获取并检查双方的进度，再决定如何更新。', true) +
+      describe('本次检查不会改动工作区、自动合并或重试推送。'),
+    {
+      submit: '获取并检查',
+      footer: help('sync'),
+      onSubmit: (_, form) => {
+        if (project !== S.active || branch !== S.status?.branch) throw Error('当前项目或分支已切换，请重新拉取。');
+        return checkPull(selected, form);
+      },
+    }
+  );
+  return false;
+}
+
+export async function sync(act = 'sync', name, preferred) {
+  const project = S.active;
+  const pushing = act === 'push' || act === 'commit-push';
+  let pending, remotes;
+  if (pushing && !cachedBranches()) {
+    modal(act === 'push' ? '推送' : '提交并推送',
+      '<section id="push-preview" aria-busy="true">' + loading('正在读取本地推送目标…') + '</section>',
+      { size: 'push-review', footer: help('sync'), focus: false });
+    pending = $('#dlg-form');
+  }
+  const cancelled = () => pending && (!pending.isConnected || !dlg.open);
+  try {
+    remotes = pushing ? await readRemotes(act === 'commit-push') : await inspect('remotes');
+  } catch (error) {
+    if (cancelled()) return;
+    if (pending) dlg.close();
+    throw error;
+  }
+  if (cancelled() || project !== S.active || !S.status) return;
   S.remotes = remotes;
   const up = S.status.upstream,
     branch = S.status.branch;
@@ -223,26 +417,24 @@ export async function sync(act = 'sync', name) {
     );
   }
   const def =
+    remotes.find((r) => r.name === preferred)?.name ||
     remotes.find((r) => up?.startsWith(r.name + '/'))?.name ||
     remotes.find((r) => r.name === 'origin')?.name ||
     remotes[0].name;
-  const title = {
-    fetch: '获取远端',
-    pull: '拉取',
-    push: '推送',
-    'push-tag': '推送标签',
-    'commit-push': '提交并推送',
-  }[act];
+  if (pushing)
+    return openPush(remotes, def, act === 'commit-push', { checkPull, rejectedPush });
+  const title = { fetch: '获取远端', pull: '拉取', 'push-tag': '推送标签' }[act];
   const txt = {
     fetch: '获取远端分支和提交信息，保留工作区内容。',
-    pull: '只允许快进更新。若本地和远端已分叉，请先获取，再选择合并或变基。',
-    push: '将当前分支的本地提交发送到目标分支。未提交的修改不会推送。',
+    pull: '先获取远端提交。本地仅落后时尝试快进，分叉时停下，由你选择合并或变基。',
     'push-tag': '将这个标签发布到远端仓库。',
-    'commit-push': '先提交已暂存的 ' + S.staged.length + ' 个文件，再推送此分支。若推送失败，本地提交仍会保留。',
   }[act];
   const incoming = act === 'pull';
-  const outgoing = ['push', 'commit-push', 'push-tag'].includes(act);
+  const outgoing = act === 'push-tag';
   const destination = (r) => (outgoing && r.pushUrl) || r.url;
+  const targetFor = (remote) => act === 'push-tag'
+    ? remote + '/tags/' + name
+    : up?.startsWith(remote + '/') ? up : remote + '/' + branch;
   modal(
     title,
     select(
@@ -253,38 +445,24 @@ export async function sync(act = 'sync', name) {
     ) +
       '<div id="target-branch"></div>' +
       note(txt) +
-      (act === 'commit-push'
-        ? '<details open><summary>将提交的文件</summary><div class="commit-files">' +
-          S.staged.map((f) => '<div>' + esc(f.path) + (f.unstaged ? ' （部分暂存）' : '') + '</div>').join('') +
-          '</div></details>'
-        : '') +
+      (incoming ? localChangesHint() : '') +
       (S.project.demo ? '<small class="muted">当前为练习项目，默认 origin 指向本地练习目录。</small>' : ''),
     {
       submit: title,
       footer: help('sync'),
-      onSubmit: async ({ remote }) => {
+      onSubmit: async ({ remote }, form) => {
+        if (project !== S.active || branch !== S.status?.branch) throw Error('当前项目或分支已切换，请重新打开同步窗口。');
         const selected = remotes.find((r) => r.name === remote);
+        if (incoming) return checkPull(selected, form, targetFor(remote));
         if (outgoing && selected.multiplePushUrls) throw Error('此远端有多个推送地址，请先确认并只保留一个目标。');
         const expectedPushUrl = outgoing ? destination(selected) : undefined;
-        if (act === 'commit-push') {
-          if (!(await A.run('commit', { message: S.draft }))) return false;
-          try {
-            await A.run('push', { remote, expectedPushUrl });
-          } catch (e) {
-            throw Error('本地提交已保存，推送失败。' + e.message);
-          }
-        } else await A.run(act, { remote, name, expectedPushUrl });
+        await A.run(act, { remote, name, expectedPushUrl });
       },
     }
   );
   const el = $('#dlg-form select');
   const update = () => {
-    const target =
-      act === 'push-tag'
-        ? el.value + '/tags/' + name
-        : up?.startsWith(el.value + '/')
-          ? up
-          : el.value + '/' + branch;
+    const target = targetFor(el.value);
     $('#target-branch').innerHTML = refLine(
       act === 'fetch'
         ? el.value
@@ -296,6 +474,10 @@ export async function sync(act = 'sync', name) {
       act === 'fetch' ? 'cloud' : 'git-branch'
     );
     const selected = remotes.find((r) => r.name === el.value);
+    const method = authHint(destination(selected));
+    if (method) {
+      $('#target-branch').innerHTML += '<small class="muted">' + esc(method) + '，切换提交账号不会更换登录。</small>';
+    }
     if (outgoing && selected.multiplePushUrls) {
       $('#target-branch').innerHTML += note('这个远端会推送到多个地址。请在 Git 中核对配置，保留一个目标后再试。', true);
     } else if (outgoing) {
@@ -402,10 +584,11 @@ function branchAction(act, name, ref, remote) {
 }
 async function integrate(act, ref) {
   const merge = act === 'merge';
-  const names = (await inspect('branches')).branches.filter((b) => !b.current).map((b) => [b.name, b.name]);
+  const names = (await readBranches()).branches.filter((b) => !b.current).map((b) => [b.name, b.name]);
   if (ref && !names.some(([n]) => n === ref)) names.unshift([ref, ref]);
   if (!names.length) throw Error('没有其他分支，请先创建分支或获取远端。');
   const label = merge ? '合并分支' : '变基';
+  const blocked = !merge && hasTrackedChanges();
   modal(
     label,
     select('ref', merge ? '合并来源' : '新的基准分支', names, ref) +
@@ -417,14 +600,15 @@ async function integrate(act, ref) {
           : '把当前分支的提交逐个重新应用到目标分支，会改写本地历史。只对尚未共享的提交使用。',
         !merge
       ) +
-      (S.status.files.length ? note('此操作要求干净的工作区。请先提交或储藏当前修改。', true) : ''),
+      (blocked ? note(rebaseBlocked, true) : localChangesHint()),
     {
       submit: label,
       danger: !merge,
-      footer: help('branch') + (S.status.files.length ? btn('stash-save', '先储藏', 'archive', '', 'border') : ''),
+      footer: help('branch') + (blocked ? btn('stash-save', '储藏修改…', 'archive', '', 'border') : ''),
       onSubmit: (d) => A.run(act, { ...d, noFF: !!d.noFF }),
     }
   );
+  if (blocked) $('#dlg-form button[type="submit"]').disabled = true;
 }
 function revisionAction(act, ref) {
   const c = S.detail?.commit;
@@ -596,6 +780,15 @@ export async function dialogAction(act, el) {
     case 'push-tag':
       await sync(act, name);
       break;
+    case 'pull-merge':
+    case 'pull-rebase':
+    case 'pull-back': {
+      const plan = pullPlans.get(el.form);
+      if (!plan) throw Error('请重新拉取并检查分支。');
+      if (act === 'pull-back') reviewPull(plan);
+      else confirmIntegration(plan, act === 'pull-merge' ? 'merge' : 'rebase');
+      break;
+    }
     case 'remote-url':
     case 'remote-remove':
     case 'remote-add':
